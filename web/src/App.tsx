@@ -41,6 +41,9 @@ const ROUTES: { id: Route; label: string; icon: React.ComponentType<{ className?
   { id: "help", label: "راهنما", icon: CircleHelp },
 ];
 
+// Read once at module load so rendering stays pure.
+const APP_YEAR = new Date().getFullYear();
+
 function readRoute(): Route {
   const raw = window.location.hash.replace(/^#\/?/, "");
   return (ROUTES.find((route) => route.id === raw)?.id ?? "home") as Route;
@@ -227,7 +230,7 @@ function SiteFooter({ onNavigate }: { onNavigate: (route: Route) => void }) {
             نسخه‌ی {fa(health?.version ?? "1.1.0")} · خروجی‌ها همیشه از سرور خوانده می‌شوند
           </span>
           <span dir="ltr" className="tabular-nums">
-            article-finder · Crossref · OpenAlex · {fa(new Date().getFullYear())}
+            article-finder · Crossref · OpenAlex · {fa(APP_YEAR)}
           </span>
         </div>
       </div>
@@ -236,19 +239,22 @@ function SiteFooter({ onNavigate }: { onNavigate: (route: Route) => void }) {
 }
 
 function ApiKeyDialog() {
-  const { apiKey, setApiKey, keyDialogOpen, setKeyDialogOpen, health } = useWorkspace();
+  const { keyDialogOpen } = useWorkspace();
+  // Mount the form only while open so its draft value starts from the saved key.
+  if (!keyDialogOpen) return null;
+  return <OpenApiKeyDialog />;
+}
+
+function OpenApiKeyDialog() {
+  const { apiKey, setApiKey, setKeyDialogOpen, health } = useWorkspace();
   const { toast } = useToast();
   const [value, setValue] = React.useState(apiKey);
-
-  React.useEffect(() => {
-    if (keyDialogOpen) setValue(apiKey);
-  }, [keyDialogOpen, apiKey]);
 
   const required = health?.auth_mode === "key_required";
 
   return (
     <Dialog
-      open={keyDialogOpen}
+      open
       onOpenChange={setKeyDialogOpen}
       title="کلید دسترسی به API"
       description={

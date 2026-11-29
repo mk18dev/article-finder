@@ -1,3 +1,4 @@
+/* oxlint-disable react/only-export-components -- the field component and its small pure helpers ship together by design. */
 import { Field, Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";

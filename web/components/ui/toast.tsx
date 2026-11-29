@@ -1,5 +1,6 @@
 "use client";
 
+/* oxlint-disable react/only-export-components -- the provider, its card and the hook are one public module. */
 import * as React from "react";
 import { AlertCircle, Check, Info, X } from "lucide-react";
 import { cn, fa } from "@/lib/utils";

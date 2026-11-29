@@ -233,7 +233,8 @@ def external_candidate_records(doi: str, title: str) -> list[tuple[str, str]]:
                 if url.startswith("https://") and url not in seen:
                     seen.add(url)
                     candidates_with_provider.append((provider_name, url))
-        except Exception:
+        # One provider outage must not hide the other lawful routes.
+        except Exception:  # nosec B112
             continue
     return candidates_with_provider
 
