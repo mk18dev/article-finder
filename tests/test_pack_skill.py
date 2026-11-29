@@ -17,6 +17,7 @@ class SkillPackageTests(unittest.TestCase):
             [sys.executable, str(PACKER), "--out", str(output)],
             cwd=ROOT,
             check=True,
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
         )

@@ -1,3 +1,4 @@
+/* oxlint-disable react/only-export-components -- the provider and its hook are one public module. */
 import * as React from "react";
 import {
   ArticleFinderError,
@@ -186,6 +187,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   React.useEffect(() => {
+    // State is set only after the health request resolves, never synchronously.
+    // oxlint-disable-next-line react/set-state-in-effect
     void refreshHealth();
   }, [refreshHealth]);
 

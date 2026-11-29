@@ -51,6 +51,8 @@ export function TabsList({
 
   const measure = React.useCallback(() => {
     if (ctx.variant !== "segmented") {
+      // Measurement must run after layout, so the state write belongs here.
+      // oxlint-disable-next-line react/set-state-in-effect
       setPill(null);
       return;
     }
@@ -58,9 +60,9 @@ export function TabsList({
     const el = root?.querySelector<HTMLElement>('[aria-selected="true"]');
     if (!root || !el) return setPill(null);
     setPill({ x: el.offsetLeft, w: el.offsetWidth });
-  }, [ctx.variant, ctx.value]);
+  }, [ctx.variant]);
 
-  React.useLayoutEffect(measure, [measure, children]);
+  React.useLayoutEffect(measure, [measure, children, ctx.value]);
   React.useEffect(() => {
     const root = list.current;
     if (!root || typeof ResizeObserver === "undefined") return;
