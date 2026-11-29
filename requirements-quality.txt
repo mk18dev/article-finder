@@ -1,5 +1,5 @@
 ruff==0.17.6
 bandit==1.9.4
 pip-audit==2.10.1
-coverage==7.13.1
+coverage==7.17.5
 pip-licenses==5.5.5
