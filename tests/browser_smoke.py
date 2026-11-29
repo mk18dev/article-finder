@@ -283,27 +283,25 @@ def main() -> int:
         page.on("request", lambda request: request_urls.append(request.url))
         page.route("**/*", api_route)
 
-        axe_source = ""
-        if browser_name == "chromium":
-            candidates = [
-                REPO_ROOT / "node_modules/axe-core/axe.min.js",
-                Path("node_modules/axe-core/axe.min.js"),
-            ]
-            axe_bundle = next((path for path in candidates if path.is_file()), None)
-            if axe_bundle is None:
-                raise AssertionError(
-                    "Pinned axe-core bundle is missing: install axe-core so that "
-                    "node_modules/axe-core/axe.min.js exists at the repo root"
-                )
-            axe_source = axe_bundle.read_text(encoding="utf-8")
-            page.route(
-                "**/axe.min.js",
-                lambda route: route.fulfill(
-                    status=200,
-                    content_type="application/javascript; charset=utf-8",
-                    body=axe_source,
-                ),
+        candidates = [
+            REPO_ROOT / "node_modules/axe-core/axe.min.js",
+            Path("node_modules/axe-core/axe.min.js"),
+        ]
+        axe_bundle = next((path for path in candidates if path.is_file()), None)
+        if axe_bundle is None:
+            raise AssertionError(
+                "Pinned axe-core bundle is missing: install axe-core so that "
+                "node_modules/axe-core/axe.min.js exists at the repo root"
             )
+        axe_source = axe_bundle.read_text(encoding="utf-8")
+        page.route(
+            "**/axe.min.js",
+            lambda route: route.fulfill(
+                status=200,
+                content_type="application/javascript; charset=utf-8",
+                body=axe_source,
+            ),
+        )
 
         try:
             response = page.goto(BASE_URL, wait_until="networkidle", timeout=20_000)
@@ -342,9 +340,8 @@ def main() -> int:
             expect(status_pill).to_contain_text("سرویس آماده است", timeout=10_000)
             assert_no_horizontal_overflow(page, "home 768x1024")
 
-            if browser_name == "chromium":
-                page.add_script_tag(url=BASE_URL.rstrip("/") + "/axe.min.js")
-                run_axe(page, "home")
+            page.add_script_tag(url=BASE_URL.rstrip("/") + "/axe.min.js")
+            run_axe(page, "home")
 
             # API key lives in sessionStorage only; it is sent as a Bearer header.
             page.get_by_role("button", name="کلید دسترسی", exact=True).click()
@@ -436,8 +433,7 @@ def main() -> int:
             expect(error_list).to_contain_text("10.1234/provider-error")
             expect(error_list).to_contain_text("سرویس فراداده در دسترس نیست.")
 
-            if browser_name == "chromium":
-                run_axe(page, "workspace results")
+            run_axe(page, "workspace results")
 
             # Key handling: Bearer header yes, URL/console/localStorage no.
             verify_calls = [item for item in calls if item["action"] == "verify_sources"]
@@ -510,11 +506,7 @@ def main() -> int:
             context.close()
             browser.close()
 
-    accessibility_result = (
-        "WCAG 2.2 AA axe-core audit passed"
-        if browser_name == "chromium"
-        else "axe-core accessibility audit is executed in Chromium only"
-    )
+    accessibility_result = f"WCAG 2.2 AA axe-core audit passed in {browser_name}"
     print(
         "Browser E2E passed: hash routing, responsive dashboard, discovery, safe text rendering, "
         "gates and verdicts, API-key handling (sessionStorage only), draft success and 401 toast, "

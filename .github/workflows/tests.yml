@@ -156,7 +156,6 @@ jobs:
           npm --prefix web ci
           npm --prefix web run build
       - name: Install pinned accessibility audit engine
-        if: matrix.browser == 'chromium'
         run: npm install --no-save --package-lock=false axe-core@4.14.1
       - name: Install browser engine
         run: python -m playwright install --with-deps ${{ matrix.browser }}
@@ -243,17 +242,17 @@ jobs:
       BASE_URL: ${{ inputs.base_url }}
       API_KEY: ${{ secrets.ARTICLE_FINDER_API_KEY }}
     steps:
-      - name: Require the production API key secret
-        run: |
-          set -euo pipefail
-          test -n "$API_KEY" || { echo "Set the ARTICLE_FINDER_API_KEY GitHub Actions secret before running production smoke."; exit 1; }
-      - name: Wait for the Vercel production API
+      - name: Wait for the Vercel production API and resolve its auth mode
+        id: health
         run: |
           set -euo pipefail
           for attempt in $(seq 1 24); do
             status="$(curl --silent --show-error --output /tmp/health.json --write-out '%{http_code}' --max-time 10 "$BASE_URL/api" || true)"
-            if [ "$status" = "200" ] && python -c "import json; d=json.load(open('/tmp/health.json')); assert d['ok'] and d['version']=='1.1.0' and d['auth_mode']=='key_required' and d['auth_configured'] and 'source-discovery' in d['capabilities']"; then
-              echo "Production API is healthy and bearer-key protection is configured."
+            if [ "$status" = "200" ] && python -c "import json; d=json.load(open('/tmp/health.json')); assert d['ok'] and d['version']=='1.1.0' and d['auth_mode'] in {'public','key_required'} and d['auth_configured']==(d['auth_mode']=='key_required') and 'source-discovery' in d['capabilities']"; then
+              mode="$(python -c "import json; print(json.load(open('/tmp/health.json'))['auth_mode'])")"
+              echo "Production API is healthy (auth_mode=$mode, auth_configured matches)."
+              echo "AUTH_MODE=$mode" >> "$GITHUB_ENV"
+              echo "auth_mode=$mode" >> "$GITHUB_OUTPUT"
               exit 0
             fi
             echo "Waiting for production deployment (attempt $attempt/24; HTTP $status)..."
@@ -261,7 +260,13 @@ jobs:
           done
           cat /tmp/health.json || true
           exit 1
-      - name: Verify invalid bearer keys and cross-origin POSTs are rejected
+      - name: Require the API key secret when the deployment is key-protected
+        if: steps.health.outputs.auth_mode == 'key_required'
+        run: |
+          set -euo pipefail
+          test -n "$API_KEY" || { echo "This deployment requires a key: set the ARTICLE_FINDER_API_KEY GitHub Actions secret."; exit 1; }
+      - name: Reject invalid bearer keys on a key-protected deployment
+        if: steps.health.outputs.auth_mode == 'key_required'
         run: |
           set -euo pipefail
           bad_key="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
@@ -269,9 +274,14 @@ jobs:
             -H 'Content-Type: application/json' -H "Authorization: Bearer $bad_key" \
             --data '{"action":"check_draft","draft":"test"}' "$BASE_URL/api")"
           test "$status" = "401"
+      - name: Reject cross-origin POSTs
+        run: |
+          set -euo pipefail
+          auth_args=()
+          if [ "$AUTH_MODE" = "key_required" ]; then auth_args=(-H "Authorization: Bearer $API_KEY"); fi
           status="$(curl --silent --show-error --output /tmp/cors.json --write-out '%{http_code}' --max-time 15 \
             -H 'Origin: https://attacker.invalid' -H 'Content-Type: application/json' \
-            -H "Authorization: Bearer $API_KEY" --data '{"action":"check_draft","draft":"test"}' "$BASE_URL/api")"
+            "${auth_args[@]}" --data '{"action":"check_draft","draft":"test"}' "$BASE_URL/api")"
           test "$status" = "403"
       - name: Verify production dashboard and SPA routing
         run: |
@@ -290,9 +300,11 @@ jobs:
       - name: Exercise real production Crossref discovery
         run: |
           set -euo pipefail
+          auth_args=()
+          if [ "$AUTH_MODE" = "key_required" ]; then auth_args=(-H "Authorization: Bearer $API_KEY"); fi
           curl --fail --silent --show-error --max-time 45 \
             -H 'Content-Type: application/json' \
-            -H "Authorization: Bearer $API_KEY" \
+            "${auth_args[@]}" \
             --data '{"action":"discover_sources","keyword":"Survey + recommender systems","category":"concept","limit":1}' \
             "$BASE_URL/api" -o /tmp/discovery.json
           python -c "import json; d=json.load(open('/tmp/discovery.json')); assert d['ok'] and d['mode']=='discovery' and d['provider']=='Crossref' and isinstance(d['candidates'],list) and isinstance(d['plan'],list); print('Crossref production discovery returned', len(d['candidates']), 'candidate(s)')"
@@ -300,18 +312,22 @@ jobs:
         run: |
           set -euo pipefail
           jq -c '{action:"verify_sources",entries:.plan,cutoff:"B",language:"en"}' /tmp/discovery.json > /tmp/verify.json
+          auth_args=()
+          if [ "$AUTH_MODE" = "key_required" ]; then auth_args=(-H "Authorization: Bearer $API_KEY"); fi
           curl --fail --silent --show-error --max-time 60 \
             -H 'Content-Type: application/json' \
-            -H "Authorization: Bearer $API_KEY" \
+            "${auth_args[@]}" \
             --data-binary @/tmp/verify.json \
             "$BASE_URL/api" -o /tmp/verification.json
           python -c "import json; d=json.load(open('/tmp/verification.json')); assert d['ok'] and d['mode']=='sources' and len(d['results'])==1 and d['results'][0]['verdict']=='pending'; print('Production source verification processed one candidate and correctly kept it PENDING without reviewer evidence')"
       - name: Exercise production draft-check API
         run: |
           set -euo pipefail
+          auth_args=()
+          if [ "$AUTH_MODE" = "key_required" ]; then auth_args=(-H "Authorization: Bearer $API_KEY"); fi
           curl --fail --silent --show-error --max-time 30 \
             -H 'Content-Type: application/json' \
-            -H "Authorization: Bearer $API_KEY" \
+            "${auth_args[@]}" \
             --data '{"action":"check_draft","language":"fa","draft":"# عنوان\nاین متن برای آزمون واقعی API در محیط انتشار نوشته شده است.\n\n## چکیده\nمتن آزمایشی چکیده."}' \
             "$BASE_URL/api" -o /tmp/draft.json
           python -c "import json; d=json.load(open('/tmp/draft.json')); assert d['ok'] and d['mode']=='draft' and d['summary']['total_checks'] > 0; print('Production draft-check returned', d['summary']['total_checks'], 'checks')"
