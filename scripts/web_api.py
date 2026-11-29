@@ -55,6 +55,54 @@ DOI_PREFIXES = ("https://doi.org/", "http://doi.org/", "https://dx.doi.org/")
 DOI_RE = re.compile(r"^10\.\d{4,9}/\S+$", re.IGNORECASE)
 CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
 
+# The dashboard collects reviewer evidence gate by gate. The verifier remains
+# the authority: these fields are bounded here, then every record is judged by
+# verify_source.decide(), which keeps missing or malformed evidence pending.
+EVIDENCE_DICTS = frozenset({
+    "judgements",
+    "search_evidence",
+    "specialization_evidence",
+    "tier_evidence",
+    "degree_evidence",
+    "reading_evidence",
+    "book_evidence",
+    "book_s6_evidence",
+    "thesis_evidence",
+    "thesis_repository_evidence",
+    "journal_number_evidence",
+    "conference_evidence",
+    "university_evidence",
+    "relevant_chapters_evidence",
+    "derived_papers_review",
+})
+EVIDENCE_LISTS = frozenset({"blacklist_checks", "indexing_evidence", "derived_papers"})
+EVIDENCE_BOOLEANS = frozenset({
+    "specialized",
+    "calendar_year_volume",
+    "conference_series_established",
+    "main_book",
+    "university_reputable",
+})
+EVIDENCE_TEXTS = {
+    "tier": 1,
+    "quartile": 8,
+    "quartile_source": 16,
+    "conference_scope": 16,
+    "derived_papers_status": 16,
+    "degree": 24,
+    "journal_number": 16,
+    "issues_per_year": 8,
+    "conference_edition": 32,
+    "conference_venue": 160,
+    "record_id": 160,
+    "institution": 160,
+    "repository_url": 300,
+    "relevant_chapters": 500,
+}
+MAX_EVIDENCE_DEPTH = 6
+MAX_EVIDENCE_ITEMS = 40
+MAX_EVIDENCE_TEXT = 2000
+
 
 class RequestError(Exception):
     def __init__(self, message: str, status: int = 422):
@@ -117,6 +165,69 @@ def _language(payload: dict[str, Any]) -> str:
     return value
 
 
+def _bounded_evidence(value: Any, depth: int = 0) -> Any:
+    if depth > MAX_EVIDENCE_DEPTH:
+        raise RequestError("ساختار شواهد بیش از حد تودرتو است.")
+    if value is None or isinstance(value, bool):
+        return value
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        if value != value or value in (float("inf"), float("-inf")):
+            raise RequestError("عدد نامعتبر در شواهد ارسال شده است.")
+        return value
+    if isinstance(value, str):
+        text = value.strip()
+        if len(text) > MAX_EVIDENCE_TEXT or CONTROL_RE.search(text):
+            raise RequestError("متن شواهد نامعتبر یا بیش از حد طولانی است.")
+        return text
+    if isinstance(value, list):
+        if len(value) > MAX_EVIDENCE_ITEMS:
+            raise RequestError("فهرست شواهد بیش از حد طولانی است.")
+        return [_bounded_evidence(item, depth + 1) for item in value]
+    if isinstance(value, dict):
+        if len(value) > MAX_EVIDENCE_ITEMS:
+            raise RequestError("شیء شواهد بیش از حد بزرگ است.")
+        bounded: dict[str, Any] = {}
+        for key, item in value.items():
+            if not isinstance(key, str) or not key or len(key) > 64 or CONTROL_RE.search(key):
+                raise RequestError("کلید شواهد نامعتبر است.")
+            bounded[key] = _bounded_evidence(item, depth + 1)
+        return bounded
+    raise RequestError("نوع داده در شواهد پشتیبانی نمی‌شود.")
+
+
+def validate_evidence_payload(raw: dict[str, Any]) -> dict[str, Any]:
+    """Accept the bounded evidence records the dashboard sends per gate."""
+    evidence: dict[str, Any] = {}
+    for key in EVIDENCE_DICTS:
+        if raw.get(key) is None:
+            continue
+        if not isinstance(raw[key], dict):
+            raise RequestError(f"شواهد «{key}» باید یک شیء JSON باشد.")
+        evidence[key] = _bounded_evidence(raw[key])
+    for key in EVIDENCE_LISTS:
+        if raw.get(key) is None:
+            continue
+        if not isinstance(raw[key], list):
+            raise RequestError(f"شواهد «{key}» باید یک فهرست باشد.")
+        evidence[key] = _bounded_evidence(raw[key])
+    for key in EVIDENCE_BOOLEANS:
+        if raw.get(key) is None:
+            continue
+        if not isinstance(raw[key], bool):
+            raise RequestError(f"مقدار «{key}» باید true یا false باشد.")
+        evidence[key] = raw[key]
+    for key, limit in EVIDENCE_TEXTS.items():
+        if raw.get(key) is None:
+            continue
+        value = _string(raw.get(key), key, limit)
+        if key == "tier" and value and value.upper() not in TIERS:
+            raise RequestError("رتبه باید A، B، C یا D باشد.")
+        evidence[key] = value
+    return evidence
+
+
 def validate_source_payload(payload: Any) -> tuple[list[dict[str, Any]], str, str, str | None]:
     if not isinstance(payload, dict):
         raise RequestError("بدنه درخواست باید یک شیء JSON باشد.")
@@ -156,6 +267,7 @@ def validate_source_payload(payload: Any) -> tuple[list[dict[str, Any]], str, st
 
         for field in ("area", "subject"):
             entry[field] = _string(entry.get(field), field, 160)
+        entry.update(validate_evidence_payload(raw))
         entries.append(entry)
 
     cutoff = _string(payload.get("cutoff", "B"), "cutoff", 1).upper()
@@ -241,6 +353,10 @@ def run_source_discovery(payload: Any) -> dict[str, Any]:
             "type": str(item.get("type", "")),
             "publisher": str(item.get("publisher", "")),
             "venue": str((item.get("container-title") or [""])[0]),
+            "issns": [str(value) for value in (item.get("ISSN") or []) if str(value).strip()],
+            "isbns": [str(value) for value in (item.get("ISBN") or []) if str(value).strip()],
+            "volume": str(item.get("volume") or ""),
+            "issue": str(item.get("issue") or ""),
             "url": f"https://doi.org/{urllib.parse.quote(doi, safe='/')}",
             "search_evidence": {
                 "query": keyword,

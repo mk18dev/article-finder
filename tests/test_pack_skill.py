@@ -32,14 +32,19 @@ class SkillPackageTests(unittest.TestCase):
         self.assertIn("article-finder/SKILL.md", names)
         for required in (
             "article-finder/CHANGELOG.md",
-            "article-finder/index.html",
-            "article-finder/app.js",
-            "article-finder/styles.css",
+            "article-finder/web/package.json",
             "article-finder/.github/workflows/tests.yml",
             "article-finder/vercel.json",
             "article-finder/api/index.py",
         ):
             self.assertIn(required, names)
+        for retired in (
+            "article-finder/index.html",
+            "article-finder/app.js",
+            "article-finder/styles.css",
+        ):
+            self.assertNotIn(retired, names)
+        self.assertFalse(any(name.startswith("article-finder/web/") and name != "article-finder/web/package.json" for name in names))
         expected = {
             "systematic-search", "openalex-retrieval", "source-verification",
             "prisma-screening", "literature-synthesis", "citation-verification",

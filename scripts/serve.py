@@ -1,24 +1,73 @@
-"""Standard-library HTTP server for the Article Finder web workspace.
+"""Standard-library HTTP server for the Article Finder dashboard.
 
-The CLI modules and verification engine remain unchanged. This adapter serves
-the existing static UI and delegates /api requests to scripts.web_api.handler.
+The CLI modules and the verification engine are unchanged. This adapter serves
+the built React dashboard (``web/dist``) and delegates ``/api`` to
+``scripts.web_api``. Any unknown extension-less path falls back to
+``index.html`` so hash-free deep links keep working; files under ``/assets``
+are served with immutable caching.
 """
 from __future__ import annotations
 
+import mimetypes
 import os
 from http.server import ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from scripts.web_api import handler as APIHandler, http_util
 
 ROOT = Path(__file__).resolve().parents[1]
-STATIC_FILES = {
-    "/": ("index.html", "text/html; charset=utf-8"),
-    "/index.html": ("index.html", "text/html; charset=utf-8"),
-    "/styles.css": ("styles.css", "text/css; charset=utf-8"),
-    "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+DIST_ENV = "ARTICLE_FINDER_WEB_DIST"
+
+CONTENT_TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".mjs": "text/javascript; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".ico": "image/x-icon",
+    ".woff": "font/woff",
+    ".woff2": "font/woff2",
+    ".ttf": "font/ttf",
+    ".wasm": "application/wasm",
+    ".map": "application/json; charset=utf-8",
+    ".txt": "text/plain; charset=utf-8",
+    ".pdf": "application/pdf",
 }
+
+SECURITY_HEADERS = (
+    ("X-Content-Type-Options", "nosniff"),
+    ("X-Frame-Options", "DENY"),
+    ("Referrer-Policy", "strict-origin-when-cross-origin"),
+    ("Permissions-Policy", "camera=(), microphone=(), geolocation=()"),
+    (
+        "Content-Security-Policy",
+        "default-src 'self'; script-src 'self'; style-src 'self'; "
+        "img-src 'self' data: blob:; font-src 'self'; "
+        "connect-src 'self' https://api.openalex.org; "
+        "worker-src 'self' blob:; object-src 'none'; "
+        "base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+    ),
+)
+
+
+def web_root() -> Path:
+    """Where the built dashboard lives; the env override keeps tests isolated."""
+    override = os.environ.get(DIST_ENV)
+    return Path(override).resolve() if override else (ROOT / "web" / "dist")
+
+
+def content_type_for(path: Path) -> str:
+    known = CONTENT_TYPES.get(path.suffix.lower())
+    if known:
+        return known
+    guessed, _ = mimetypes.guess_type(path.name)
+    return guessed or "application/octet-stream"
 
 
 class RequestTimeoutHTTPServer(ThreadingHTTPServer):
@@ -41,37 +90,68 @@ class ArticleFinderHandler(APIHandler):
     server_version = "ArticleFinder/1.1.0"
     sys_version = ""
 
-    def _serve_static(self, head_only: bool = False) -> None:
-        path = urlsplit(self.path).path
-        entry = STATIC_FILES.get(path)
-        if entry is None:
-            self._send(404, {"ok": False, "error": "مسیر پیدا نشد."})
+    def _resolve(self, path: str) -> Path | None:
+        root = web_root()
+        if not root.is_dir():
+            return None
+        candidate = (root / path.lstrip("/")).resolve()
+        if candidate != root and root not in candidate.parents:
+            return None
+        return candidate
+
+    def _send_file(self, target: Path, head_only: bool = False) -> None:
+        try:
+            body = target.read_bytes()
+        except OSError:
+            self._send(404, {"ok": False, "error": "فایل خوانده نشد."})
             return
 
-        filename, content_type = entry
-        target = (ROOT / filename).resolve()
-        if target.parent != ROOT or not target.is_file():
-            self._send(404, {"ok": False, "error": "فایل پیدا نشد."})
-            return
+        suffix = target.suffix.lower()
+        if target.name == "index.html":
+            cache = "no-store"
+        elif "/assets/" in target.as_posix() or suffix in {".woff2", ".woff"}:
+            cache = "public, max-age=31536000, immutable"
+        else:
+            cache = "public, max-age=3600"
 
-        body = target.read_bytes()
         self.send_response(200)
-        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Type", content_type_for(target))
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-cache" if filename == "index.html" else "public, max-age=3600")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("X-Frame-Options", "DENY")
-        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
-        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-        self.send_header(
-            "Content-Security-Policy",
-            "default-src 'self'; script-src 'self'; style-src 'self'; "
-            "img-src 'self' data:; connect-src 'self'; object-src 'none'; "
-            "base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
-        )
+        self.send_header("Cache-Control", cache)
+        for key, value in SECURITY_HEADERS:
+            self.send_header(key, value)
         self.end_headers()
         if not head_only:
             self.wfile.write(body)
+
+    def _serve_static(self, head_only: bool = False) -> None:
+        path = unquote(urlsplit(self.path).path)
+        root = web_root()
+
+        if not root.is_dir():
+            self._send(
+                503,
+                {
+                    "ok": False,
+                    "error": "داشبورد ساخته نشده است. اول «npm --prefix web run build» را اجرا کن.",
+                },
+            )
+            return
+
+        target = self._resolve(path)
+        if target is not None and target.is_file():
+            self._send_file(target, head_only=head_only)
+            return
+
+        # Files with an extension must exist; only route-like paths fall back
+        # to the single-page app entry point.
+        if Path(path).suffix == "":
+            index = self._resolve("index.html")
+            if index is not None and index.is_file():
+                self._send_file(index, head_only=head_only)
+                return
+
+        self._send(404, {"ok": False, "error": "مسیر پیدا نشد."})
 
     def do_GET(self) -> None:
         path = urlsplit(self.path).path
@@ -112,6 +192,11 @@ def main() -> None:
     server = RequestTimeoutHTTPServer((host, port), ArticleFinderHandler)
     server.daemon_threads = True
     server.request_queue_size = 64
+    if not web_root().is_dir():
+        print(
+            "Dashboard build missing: run `npm --prefix web install && npm --prefix web run build`.",
+            flush=True,
+        )
     print(f"Article Finder listening on {host}:{port}", flush=True)
     try:
         server.serve_forever(poll_interval=0.5)

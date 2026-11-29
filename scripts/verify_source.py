@@ -962,6 +962,11 @@ def decide(work: Work, entry: dict[str, Any]) -> dict[str, Any]:
         notes_en.append(note)
         notes_fa.append("رکورد OpenAlex در دسترس نبود." if note.startswith("OpenAlex") else note)
 
+    step_notes = {
+        match.group(1): note
+        for note in notes_fa
+        if (match := re.match(r"^(S\d+)\b", note))
+    }
     return {
         "title": work.title,
         "authors": work.authors,
@@ -984,6 +989,7 @@ def decide(work: Work, entry: dict[str, Any]) -> dict[str, Any]:
         "steps": steps,
         "evidence": evidence,
         "notes": {"en": " ".join(notes_en), "fa": " ".join(notes_fa)},
+        "notes_by_step": step_notes,
     }
 
 

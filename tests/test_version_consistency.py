@@ -23,7 +23,7 @@ class ReleaseVersionTests(unittest.TestCase):
         paths = (
             "README.md",
             "SKILL.md",
-            "index.html",
+            "web/package.json",
             "scripts/web_api.py",
             "scripts/serve.py",
             "tests/test_http_server.py",

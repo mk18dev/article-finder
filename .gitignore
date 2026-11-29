@@ -7,6 +7,7 @@ venv/
 # build output
 dist/
 *.skill
+node_modules/
 
 # fetched papers and any local copy of the source deck
 pdfs/

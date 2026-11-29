@@ -80,6 +80,67 @@ class SourceInputTests(unittest.TestCase):
         with self.assertRaises(api.RequestError):
             api.validate_source_payload(payload)
 
+    def test_accepts_bounded_gate_evidence(self):
+        payload = self.payload()
+        payload["entries"][0].update({
+            "specialized": True,
+            "tier": "B",
+            "judgements": {
+                "S1": {
+                    "ok": True,
+                    "reviewed": True,
+                    "evidence_url": "https://example.org/area",
+                    "reviewer_id": "reviewer-1",
+                    "reviewed_at": "2026-11-23T10:00:00Z",
+                    "locator": "page 1",
+                    "note": "area confirmed",
+                }
+            },
+            "blacklist_checks": [{"authority": "msrt", "status": "clear"}],
+        })
+        entries, _, _, _ = api.validate_source_payload(payload)
+        self.assertTrue(entries[0]["specialized"])
+        self.assertEqual(entries[0]["tier"], "B")
+        self.assertEqual(entries[0]["judgements"]["S1"]["ok"], True)
+        self.assertEqual(entries[0]["blacklist_checks"][0]["authority"], "msrt")
+
+    def test_evidence_strings_are_trimmed_and_kept_as_data(self):
+        payload = self.payload()
+        payload["entries"][0]["judgements"] = {"S1": {"note": "  documented  ", "ok": True}}
+        entries, _, _, _ = api.validate_source_payload(payload)
+        self.assertEqual(entries[0]["judgements"]["S1"]["note"], "documented")
+        self.assertIs(entries[0]["judgements"]["S1"]["ok"], True)
+
+    def test_rejects_malformed_or_oversized_evidence(self):
+        cases = [
+            {"judgements": ["S1"]},
+            {"blacklist_checks": {"authority": "msrt"}},
+            {"specialized": "yes"},
+            {"tier": "Z"},
+            {"judgements": {"S1": {"note": "x" * 2100}}},
+            {"indexing_evidence": [{"note": "x"}] * 41},
+        ]
+        for case in cases:
+            with self.subTest(case=list(case)):
+                payload = self.payload()
+                payload["entries"][0].update(case)
+                with self.assertRaises(api.RequestError):
+                    api.validate_source_payload(payload)
+
+    def test_rejects_deeply_nested_and_control_characters(self):
+        deep: dict = {"note": "ok"}
+        for _ in range(api.MAX_EVIDENCE_DEPTH + 2):
+            deep = {"nested": deep}
+        payload = self.payload()
+        payload["entries"][0]["judgements"] = deep
+        with self.assertRaises(api.RequestError):
+            api.validate_source_payload(payload)
+
+        payload = self.payload()
+        payload["entries"][0]["judgements"] = {"S1": {"note": "bad\x00note"}}
+        with self.assertRaises(api.RequestError):
+            api.validate_source_payload(payload)
+
     def test_validates_cutoff_and_language(self):
         payload = self.payload(cutoff="Z")
         with self.assertRaises(api.RequestError):
