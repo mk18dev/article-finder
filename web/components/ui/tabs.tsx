@@ -78,6 +78,15 @@ export function TabsList({
       aria-label={label}
       onKeyDown={(e) => {
         const tabs = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[role=tab]"));
+        if (e.key === "Home" || e.key === "End") {
+          const target = tabs[e.key === "Home" ? 0 : tabs.length - 1];
+          if (target) {
+            e.preventDefault();
+            target.focus();
+            target.click();
+          }
+          return;
+        }
         const i = tabs.indexOf(document.activeElement as HTMLElement);
         const dir = e.key === "ArrowLeft" ? 1 : e.key === "ArrowRight" ? -1 : 0;
         if (!dir || i < 0) return;

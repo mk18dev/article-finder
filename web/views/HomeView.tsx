@@ -116,7 +116,7 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
                 { label: "صفحه‌ی مرجع", value: fa(DECK.length) },
               ].map((item) => (
                 <div key={item.label}>
-                  <dt className="text-xs text-muted-foreground">{item.label}</dt>
+                  <dt className="text-xs text-foreground/80">{item.label}</dt>
                   <dd className="mt-1 text-2xl font-bold tabular-nums">{item.value}</dd>
                 </div>
               ))}

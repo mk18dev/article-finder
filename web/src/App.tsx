@@ -292,6 +292,7 @@ function OpenApiKeyDialog() {
             dir="ltr"
             type="password"
             autoComplete="off"
+            data-autofocus
             data-testid="api-key"
             placeholder="article-finder-…"
             value={value}

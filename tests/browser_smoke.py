@@ -350,6 +350,20 @@ def main() -> int:
             page.get_by_role("button", name="کلید دسترسی", exact=True).click()
             key_input = page.locator('[data-testid="api-key"]')
             expect(key_input).to_be_visible()
+            if page.evaluate("() => document.activeElement?.getAttribute('data-testid')") != "api-key":
+                raise AssertionError("the key dialog should focus its input on open")
+            if page.evaluate("() => document.getElementById('root')?.inert !== true"):
+                raise AssertionError("the background app should be inert while the dialog is open")
+            for _ in range(10):
+                page.keyboard.press("Tab")
+            if not page.evaluate("() => document.activeElement?.closest('[role=dialog]') !== null"):
+                raise AssertionError("Tab escaped the modal dialog")
+            page.keyboard.press("Escape")
+            expect(key_input).to_be_hidden()
+            if page.evaluate("() => document.getElementById('root')?.inert !== false"):
+                raise AssertionError("the background app should be interactive after close")
+            page.get_by_role("button", name="کلید دسترسی", exact=True).click()
+            expect(key_input).to_be_visible()
             key_input.fill(API_KEY)
             page.locator('[data-testid="api-key-save"]').click()
             expect(key_input).to_be_hidden()
@@ -467,7 +481,7 @@ def main() -> int:
                 raise AssertionError(f"check_draft was never called: {calls}")
 
             draft_check.click()
-            error_toast = page.locator('[aria-live="polite"] [role="status"]').filter(
+            error_toast = page.locator('[role="status"]').filter(
                 has_text="کلید دسترسی"
             )
             expect(error_toast.first).to_be_visible(timeout=8_000)
