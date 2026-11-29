@@ -242,4 +242,11 @@ python -m scripts.serve
 
 For dashboard work use two terminals: `npm --prefix web run dev` (Vite proxies
 `/api` to `127.0.0.1:8000`) and `python -m scripts.serve`. The local web/API is
-available at `http://127.0.0.1:8000/` (or the configured `PORT`). Vercel deployment configuration is maintained in `vercel.json`. The current Vercel project is not Git-linked, so pushes to `main` do not auto-deploy; do not deploy until the user explicitly authorizes a release; the Vercel project remains intentionally outside automatic Git deployments. GitHub Actions tests Python 3.10–3.13, browser behavior, lint, security and package contents on pushes to `main`; the live Vercel smoke suite is a separate manual workflow dispatch (`run_production_smoke=true`) and requires the matching API key secret.
+available at `http://127.0.0.1:8000/` (or the configured `PORT`). Vercel deployment configuration is maintained in `vercel.json`. The current Vercel project is not Git-linked, so pushes to `main` do not auto-deploy; do not deploy until the user explicitly authorizes a release; the Vercel project remains intentionally outside automatic Git deployments.
+
+The current production demo is
+`https://article-finder-loki-ai-team.vercel.app`, pinned to the commit named in
+its deployment record. It runs with `ARTICLE_FINDER_PUBLIC_MODE=1` so the
+dashboard can be tried without an access key; the request caps and rejection
+rules above still apply. To make the deployment private, set
+`ARTICLE_FINDER_API_KEY` and remove the public-mode flag, then redeploy. GitHub Actions tests Python 3.10–3.13, browser behavior, lint, security and package contents on pushes to `main`; the live Vercel smoke suite is a separate manual workflow dispatch (`run_production_smoke=true`) and requires the matching API key secret.
