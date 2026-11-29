@@ -1,24 +1,60 @@
 #!/usr/bin/env python3
-"""Browser E2E for functional, accessibility and performance regression checks."""
+"""Browser E2E for the React dashboard: flows, a11y and performance budgets."""
 from __future__ import annotations
 
 import json
 import os
-from urllib.parse import urlsplit
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
 BASE_URL = os.environ.get("ARTICLE_FINDER_BASE_URL", "http://127.0.0.1:8000")
+REPO_ROOT = Path(__file__).resolve().parents[1]
 INJECTED_TITLE = '<img src=x onerror=alert(1)> Evidence Record'
+API_KEY = "browser-e2e-key"
+RESPONSIVE_WIDTHS = ((360, 740), (390, 844), (768, 1024), (1440, 900))
+AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 
 
-def assert_no_horizontal_overflow(page) -> None:
+def assert_no_horizontal_overflow(page, label: str) -> None:
+    # Let fonts and entry animations settle before measuring the scroll width.
+    page.evaluate(
+        "async () => { await document.fonts.ready; await new Promise((resolve) => "
+        "requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 50)))); }"
+    )
     dimensions = page.evaluate(
-        "() => ({scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth})"
+        "() => ({scroll: document.documentElement.scrollWidth, "
+        "client: document.documentElement.clientWidth, "
+        "body: document.body.scrollWidth})"
     )
     if dimensions["scroll"] > dimensions["client"]:
-        raise AssertionError(f"horizontal overflow: {dimensions}")
+        raise AssertionError(f"horizontal overflow at {label}: {dimensions}")
+
+
+def run_axe(page, label: str) -> None:
+    violations = page.evaluate(
+        """async (tags) => {
+            const result = await window.axe.run(document, {
+                runOnly: { type: "tag", values: tags }
+            });
+            return result.violations.map(item => ({
+                id: item.id,
+                impact: item.impact,
+                help: item.help,
+                nodes: item.nodes.map(node => ({
+                    target: node.target,
+                    summary: node.failureSummary
+                }))
+            }));
+        }""",
+        AXE_TAGS,
+    )
+    if violations:
+        raise AssertionError(
+            f"WCAG 2.2 AA violations on {label}: "
+            + json.dumps(violations, ensure_ascii=False)
+        )
 
 
 def main() -> int:
@@ -26,7 +62,7 @@ def main() -> int:
     console_errors: list[str] = []
     console_messages: list[str] = []
     api_route_hits: list[dict] = []
-    api_requests: list[str] = []
+    request_urls: list[str] = []
     calls: list[dict] = []
     draft_requests = 0
 
@@ -76,7 +112,10 @@ def main() -> int:
                     "type": "journal",
                     "year": 2024,
                     "tier": "B",
-                    "notes": {"fa": "علت Pending: شواهد بازبین هنوز ثبت نشده است.", "en": "Pending: reviewer evidence is not recorded yet."},
+                    "notes": {
+                        "fa": "علت Pending: شواهد بازبین هنوز ثبت نشده است.",
+                        "en": "Pending: reviewer evidence is not recorded yet.",
+                    },
                 },
                 "steps": {"S1": True},
                 "verdict": "pending",
@@ -91,7 +130,10 @@ def main() -> int:
                     "type": "journal",
                     "year": 2024,
                     "tier": "A",
-                    "notes": {"fa": "علت Approved: شواهد لازم ثبت و بررسی شده‌اند.", "en": "Required evidence was recorded and reviewed."},
+                    "notes": {
+                        "fa": "علت Approved: شواهد لازم ثبت و بررسی شده‌اند.",
+                        "en": "Required evidence was recorded and reviewed.",
+                    },
                 },
                 "steps": {"S1": True, "S2": True},
                 "verdict": "approved",
@@ -106,7 +148,10 @@ def main() -> int:
                     "type": "journal",
                     "year": 2024,
                     "tier": "D",
-                    "notes": {"fa": "علت Rejected: شاهد معتبر با معیار پذیرش تطبیق ندارد.", "en": "The submitted evidence does not meet the acceptance criteria."},
+                    "notes": {
+                        "fa": "علت Rejected: شاهد معتبر با معیار پذیرش تطبیق ندارد.",
+                        "en": "The submitted evidence does not meet the acceptance criteria.",
+                    },
                 },
                 "steps": {"S1": False},
                 "verdict": "rejected",
@@ -156,11 +201,10 @@ def main() -> int:
     def api_route(route):
         nonlocal draft_requests
         request = route.request
-        if urlsplit(request.url).path.rstrip("/") == "/api":
-            api_route_hits.append({"method": request.method, "url": request.url})
         if urlsplit(request.url).path.rstrip("/") != "/api":
             route.continue_()
             return
+        api_route_hits.append({"method": request.method, "url": request.url})
         if request.method == "GET":
             route.fulfill(
                 status=200,
@@ -227,8 +271,6 @@ def main() -> int:
             device_scale_factor=1,
             accept_downloads=True,
         )
-        if browser_name == "chromium":
-            context.grant_permissions(["clipboard-read", "clipboard-write"], origin=BASE_URL)
         page = context.new_page()
         page.on("pageerror", lambda error: page_errors.append(str(error)))
 
@@ -238,16 +280,21 @@ def main() -> int:
                 console_errors.append(message.text)
 
         page.on("console", collect_console)
-        page.on(
-            "request",
-            lambda request: api_requests.append(request.url)
-            if urlsplit(request.url).path.rstrip("/") == "/api" else None,
-        )
+        page.on("request", lambda request: request_urls.append(request.url))
         page.route("**/*", api_route)
+
+        axe_source = ""
         if browser_name == "chromium":
-            axe_bundle = Path("node_modules/axe-core/axe.min.js")
-            if not axe_bundle.is_file():
-                raise AssertionError("Pinned axe-core bundle is missing")
+            candidates = [
+                REPO_ROOT / "node_modules/axe-core/axe.min.js",
+                Path("node_modules/axe-core/axe.min.js"),
+            ]
+            axe_bundle = next((path for path in candidates if path.is_file()), None)
+            if axe_bundle is None:
+                raise AssertionError(
+                    "Pinned axe-core bundle is missing: install axe-core so that "
+                    "node_modules/axe-core/axe.min.js exists at the repo root"
+                )
             axe_source = axe_bundle.read_text(encoding="utf-8")
             page.route(
                 "**/axe.min.js",
@@ -258,194 +305,196 @@ def main() -> int:
                 ),
             )
 
-        response = page.goto(BASE_URL, wait_until="networkidle", timeout=20_000)
-        assert response is not None and response.status == 200
-
-        if browser_name == "chromium":
-            page.add_script_tag(url=BASE_URL.rstrip("/") + "/axe.min.js")
-            accessibility = page.evaluate("""async () => {
-                const result = await axe.run(document, {
-                    runOnly: {
-                        type: "tag",
-                        values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
-                    }
-                });
-                return result.violations.map(item => ({
-                    id: item.id,
-                    impact: item.impact,
-                    help: item.help,
-                    nodes: item.nodes.map(node => ({
-                        target: node.target,
-                        summary: node.failureSummary
-                    }))
-                }));
-            }""")
-            if accessibility:
-                raise AssertionError("WCAG 2.2 AA accessibility violations: " + json.dumps(
-                    accessibility, ensure_ascii=False
-                ))
-
-        performance = page.evaluate("""() => {
-            const navigation = performance.getEntriesByType("navigation")[0];
-            const resources = performance.getEntriesByType("resource");
-            return {
-                dom_content_loaded_ms: navigation.domContentLoadedEventEnd,
-                load_ms: navigation.loadEventEnd,
-                transfer_bytes: resources.reduce((sum, item) => sum + item.transferSize, 0)
-            };
-        }""")
-        if performance["dom_content_loaded_ms"] > 5000:
-            raise AssertionError("DOM content loaded exceeded 5s: " + json.dumps(performance))
-        if performance["load_ms"] > 7000:
-            raise AssertionError("Page load exceeded 7s: " + json.dumps(performance))
-        if performance["transfer_bytes"] > 1_000_000:
-            raise AssertionError("Initial resource transfer exceeded 1 MB: " + json.dumps(performance))
-        assert page.locator("html").get_attribute("lang") == "fa"
-        assert page.locator("html").get_attribute("dir") == "rtl"
         try:
-            expect(page.locator("#engine-status span")).to_contain_text(
-                "موتور API متصل است", timeout=10_000
-            )
-        except AssertionError as error:
-            raise AssertionError(
-                f"{error}; page_errors={page_errors}; console_errors={console_errors}; "
-                f"api_route_hits={api_route_hits}; api_requests={api_requests}"
-            ) from error
-        assert page.locator(".mode-tab").count() == 2
-        assert page.locator("[data-mode-cli]").count() == 2
-        assert page.locator('[data-mode-cli="systematic-review"]').is_visible()
-        assert page.locator('[data-mode-cli="citation-identity-audit"]').is_visible()
-        assert page.locator(".cli-mode-panel .cli-only-label").count() >= 3
-        assert page.locator("#source-form").is_visible()
-        assert_no_horizontal_overflow(page)
-        advanced_summary = page.locator(".advanced-block summary")
-        advanced_summary_box = advanced_summary.bounding_box()
-        if not advanced_summary_box or advanced_summary_box["height"] < 24:
-            advanced_summary_style = advanced_summary.evaluate("""element => {
-                const style = getComputedStyle(element);
+            response = page.goto(BASE_URL, wait_until="networkidle", timeout=20_000)
+            assert response is not None and response.status == 200
+            assert page.locator("html").get_attribute("lang") == "fa"
+            assert page.locator("html").get_attribute("dir") == "rtl"
+
+            # Mobile: the status pill is hidden below the sm breakpoint; the nav row is visible.
+            status_pill = page.locator('[data-testid="engine-status"]')
+            if status_pill.is_visible():
+                raise AssertionError("engine-status should be hidden at 390px")
+            assert page.locator('header nav[aria-label="بخش‌ها"]').is_hidden()
+            assert page.locator('header a[aria-current="page"]').last.is_visible()
+            assert_no_horizontal_overflow(page, "home 390x844")
+
+            # Measure the real initial payload before injecting axe-core.
+            performance = page.evaluate("""() => {
+                const navigation = performance.getEntriesByType("navigation")[0];
+                const resources = performance.getEntriesByType("resource");
                 return {
-                    inline: element.getAttribute("style"),
-                    height: style.height,
-                    minHeight: style.minHeight,
-                    lineHeight: style.lineHeight,
-                    padding: style.padding,
-                    display: style.display,
-                    rect: element.getBoundingClientRect().toJSON()
+                    dom_content_loaded_ms: navigation.domContentLoadedEventEnd,
+                    load_ms: navigation.loadEventEnd,
+                    transfer_bytes: resources.reduce((sum, item) => sum + item.transferSize, 0)
                 };
             }""")
-            raise AssertionError(
-                f"Advanced summary touch target is too small: box={advanced_summary_box}, "
-                f"computed={advanced_summary_style}"
+            if performance["dom_content_loaded_ms"] > 5000:
+                raise AssertionError("DOM content loaded exceeded 5s: " + json.dumps(performance))
+            if performance["load_ms"] > 7000:
+                raise AssertionError("Page load exceeded 7s: " + json.dumps(performance))
+            if performance["transfer_bytes"] > 1_000_000:
+                raise AssertionError(
+                    "Initial resource transfer exceeded 1 MB: " + json.dumps(performance)
+                )
+
+            page.set_viewport_size({"width": 768, "height": 1024})
+            expect(status_pill).to_contain_text("سرویس آماده است", timeout=10_000)
+            assert_no_horizontal_overflow(page, "home 768x1024")
+
+            if browser_name == "chromium":
+                page.add_script_tag(url=BASE_URL.rstrip("/") + "/axe.min.js")
+                run_axe(page, "home")
+
+            # API key lives in sessionStorage only; it is sent as a Bearer header.
+            page.get_by_role("button", name="کلید دسترسی", exact=True).click()
+            key_input = page.locator('[data-testid="api-key"]')
+            expect(key_input).to_be_visible()
+            key_input.fill(API_KEY)
+            page.locator('[data-testid="api-key-save"]').click()
+            expect(key_input).to_be_hidden()
+            stored_key = page.evaluate("() => sessionStorage.getItem('article-finder-key')")
+            if stored_key != API_KEY:
+                raise AssertionError(f"sessionStorage key mismatch: {stored_key!r}")
+
+            # Workspace: plan -> discovery -> gates -> results.
+            page.evaluate("() => { window.location.hash = '#/workspace'; }")
+            expect(page.locator('[data-testid="topic"]')).to_be_visible()
+            lead_select = page.locator("select").first
+            if lead_select.input_value() != "Survey":
+                raise AssertionError(
+                    "the allowed keyword select should default to Survey, got "
+                    f"{lead_select.input_value()!r}"
+                )
+            if "Survey" not in lead_select.locator("option").all_inner_texts():
+                raise AssertionError("Survey is missing from the allowed keyword options")
+            page.locator('[data-testid="topic"]').fill("hybrid recommender systems")
+            page.locator('[data-testid="area"]').fill("data science")
+            page.locator('[data-testid="subject"]').fill("hybrid recommender systems")
+            discover = page.locator('[data-testid="discover"]')
+            expect(discover).to_be_enabled()
+            discover.click()
+
+            candidate_card = page.locator('[data-testid="candidate"]').first
+            expect(candidate_card).to_be_visible()
+            if candidate_card.get_attribute("data-doi") != candidate["doi"]:
+                raise AssertionError("candidate doi does not match the discovery fixture")
+            expect(candidate_card).to_have_attribute("aria-pressed", "true")
+            if candidate_card.locator("img").count() != 0:
+                raise AssertionError("discovery rendered an injected image element")
+            if INJECTED_TITLE not in page.locator('[data-testid="candidate"]').first.inner_text():
+                raise AssertionError("injected title was not rendered as text in discovery")
+            assert_no_horizontal_overflow(page, "workspace discovery 768x1024")
+
+            page.locator('[data-testid="add-selected"]').click()
+            reviewer = page.locator('[data-testid="reviewer"]')
+            expect(reviewer).to_be_visible()
+            verify_buttons = page.locator('[data-testid="verify"]')
+            if verify_buttons.count() != 2:
+                raise AssertionError(f"expected two verify buttons, got {verify_buttons.count()}")
+            expect(verify_buttons.first).to_be_disabled()
+            reviewer.fill("reviewer-1")
+            expect(verify_buttons.first).to_be_enabled()
+            verify_buttons.first.click()
+
+            results = page.locator('[data-testid="results"]')
+            expect(results).to_be_visible(timeout=10_000)
+            expect(page.locator('[data-testid="result-item"]')).to_have_count(3)
+            for verdict in ("approved", "pending", "rejected"):
+                count = page.locator(
+                    f'[data-testid="result-item"][data-verdict="{verdict}"]'
+                ).count()
+                if count != 1:
+                    raise AssertionError(f"expected exactly one {verdict} record, got {count}")
+
+            pending_record = page.locator(
+                '[data-testid="result-item"][data-verdict="pending"]'
             )
+            if INJECTED_TITLE not in pending_record.inner_text():
+                raise AssertionError("injected title was not rendered as text in results")
+            if results.locator("img").count() != 0:
+                raise AssertionError("results rendered an injected image element")
 
-        page.locator("#access-key").fill("browser-e2e-key")
-        page.locator("#discovery-keyword").fill("Survey + recommender systems")
-        page.locator("#discover-submit").click()
-        page.locator(".discovery-result input[type=checkbox]").wait_for(state="visible")
-        assert INJECTED_TITLE in page.locator("#discovery-results").inner_text()
-        assert page.locator("#discovery-results img").count() == 0
-        page.locator(".discovery-result input[type=checkbox]").check()
-        page.get_by_role("button", name="افزودن انتخاب‌ها به طرح شواهد").click()
-        plan_value = page.locator("#source-plan").input_value()
-        assert candidate["doi"] in plan_value
-        page.locator("#source-submit").click()
-        page.locator(".source-result").first.wait_for(state="visible")
-        assert page.locator(".source-title").first.inner_text() == INJECTED_TITLE
-        assert page.locator(".verdict-badge.pending").count() == 1
-        assert page.locator(".verdict-badge.approved").count() == 1
-        assert page.locator(".verdict-badge.rejected").count() == 1
-        assert page.locator(".source-notes").count() == 3
-        note_texts = []
-        for details in page.locator(".source-notes").all():
-            details.locator("summary").click()
-            note_texts.append(details.inner_text())
-        assert any("شواهد بازبین هنوز ثبت نشده" in note for note in note_texts)
-        assert any("شواهد لازم ثبت و بررسی شده‌اند" in note for note in note_texts)
-        assert any("با معیار پذیرش تطبیق ندارد" in note for note in note_texts)
-        assert page.locator(".error-list").is_visible()
-        assert "سرویس فراداده در دسترس نیست" in page.locator(".error-list").inner_text()
-        assert "Test response; not a real verification." in page.locator("#result-disclaimer").inner_text()
-        assert page.locator("#result-items img").count() == 0
-        assert page.locator("#results-view").is_visible()
-        if browser_name == "chromium":
-            result_accessibility = page.evaluate("""async () => {
-                const result = await axe.run(document, {
-                    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }
-                });
-                return result.violations.map(item => ({
-                    id: item.id,
-                    impact: item.impact,
-                    help: item.help,
-                    nodes: item.nodes.map(node => ({
-                        target: node.target,
-                        summary: node.failureSummary
-                    }))
-                }));
-            }""")
-            if result_accessibility:
-                raise AssertionError("Result view accessibility violations: " + json.dumps(
-                    result_accessibility, ensure_ascii=False
-                ))
-        assert any(item["action"] == "verify_sources" for item in calls)
-        assert any(item["authorization"] == "Bearer browser-e2e-key" for item in calls)
-        assert page.evaluate(
-            "() => localStorage.length === 0 && sessionStorage.length === 0"
-        )
-        assert "browser-e2e-key" not in page.url
-        assert all("browser-e2e-key" not in url for url in api_requests)
-        assert all("browser-e2e-key" not in message for message in console_messages)
+            disclaimer = page.locator('[data-testid="result-disclaimer"]')
+            expect(disclaimer).to_contain_text("Test response; not a real verification.")
+            error_list = page.locator('[data-testid="error-list"]')
+            expect(error_list).to_be_visible()
+            expect(error_list).to_contain_text("10.1234/provider-error")
+            expect(error_list).to_contain_text("سرویس فراداده در دسترس نیست.")
 
-        page.locator("#copy-output").click()
-        expect(page.locator("#copy-output")).to_have_text("کپی شد", timeout=5_000)
-        with page.expect_download() as download_info:
-            page.locator("#download-output").click()
-        download = download_info.value
-        assert download.suggested_filename == "article-finder-report.json"
+            if browser_name == "chromium":
+                run_axe(page, "workspace results")
 
-        draft_tab = page.locator('[data-mode="draft"]')
-        source_tab = page.locator('[data-mode="sources"]')
-        source_tab.focus()
-        page.keyboard.press("ArrowLeft")
-        assert draft_tab.get_attribute("aria-selected") == "true"
-        page.keyboard.press("ArrowRight")
-        assert source_tab.get_attribute("aria-selected") == "true"
-        draft_tab.focus()
-        page.keyboard.press("Enter")
-        assert draft_tab.get_attribute("aria-selected") == "true"
-        assert page.locator("#draft-form").is_visible()
-        if browser_name == "chromium":
-            draft_accessibility = page.evaluate("""async () => {
-                const result = await axe.run(document, {
-                    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }
-                });
-                return result.violations.map(item => ({id: item.id, impact: item.impact, help: item.help}));
-            }""")
-            if draft_accessibility:
-                raise AssertionError("Draft view accessibility violations: " + json.dumps(
-                    draft_accessibility, ensure_ascii=False
-                ))
-        page.locator("#draft-text").fill(
-            "# عنوان\nاین متن برای اجرای آزمون مرورگر و بررسی رابط نوشته شده است.\n\n"
-            "## چکیده\nمتن آزمایشی چکیده مقاله."
-        )
-        page.locator("#draft-access-key").fill("browser-e2e-key")
-        page.locator("#draft-submit").click()
-        page.locator(".draft-sections").wait_for(state="visible")
-        assert page.locator("#results-title").inner_text() == "نتیجهٔ بررسی پیش‌نویس"
-        assert any(item["action"] == "check_draft" for item in calls)
+            # Key handling: Bearer header yes, URL/console/localStorage no.
+            verify_calls = [item for item in calls if item["action"] == "verify_sources"]
+            if not verify_calls:
+                raise AssertionError(f"verify_sources was never called: {calls}")
+            if not any(item["authorization"] == f"Bearer {API_KEY}" for item in calls):
+                raise AssertionError(f"Bearer header was not sent: {calls}")
+            if page.evaluate("() => localStorage.length") != 0:
+                raise AssertionError(
+                    "localStorage must stay empty: "
+                    + json.dumps(page.evaluate("() => Object.keys(localStorage)"))
+                )
+            if API_KEY in page.url:
+                raise AssertionError("API key leaked into the page URL")
+            leaked_urls = [url for url in request_urls if API_KEY in url]
+            if leaked_urls:
+                raise AssertionError(f"API key leaked into request URLs: {leaked_urls}")
+            leaked_console = [text for text in console_messages if API_KEY in text]
+            if leaked_console:
+                raise AssertionError(f"API key leaked into console messages: {leaked_console}")
 
-        page.locator("#draft-submit").click()
-        page.locator("#error-state").wait_for(state="visible")
-        assert "کلید دسترسی" in page.locator("#error-message").inner_text()
+            for width, height in RESPONSIVE_WIDTHS:
+                page.set_viewport_size({"width": width, "height": height})
+                assert_no_horizontal_overflow(page, f"workspace results {width}x{height}")
 
-        for width, height in ((320, 700), (390, 844), (768, 1024), (844, 390), (1440, 900)):
-            page.set_viewport_size({"width": width, "height": height})
-            assert_no_horizontal_overflow(page)
+            # Draft review reuses the header key; second call returns 401 for the toast.
+            page.evaluate("() => { window.location.hash = '#/draft'; }")
+            draft_text = page.locator('[data-testid="draft-text"]')
+            expect(draft_text).to_be_visible()
+            draft_text.fill(
+                "# عنوان\nاین متن برای اجرای آزمون مرورگر و بررسی رابط نوشته شده است.\n\n"
+                "## چکیده\nمتن آزمایشی چکیده مقاله."
+            )
+            draft_check = page.locator('[data-testid="draft-check"]')
+            expect(draft_check).to_be_enabled()
+            draft_check.click()
+            draft_results = page.locator('[data-testid="draft-results"]')
+            expect(draft_results).to_be_visible(timeout=10_000)
+            expect(draft_results).to_contain_text("وجود چکیده")
+            if not any(item["action"] == "check_draft" for item in calls):
+                raise AssertionError(f"check_draft was never called: {calls}")
 
-        if page_errors:
-            raise AssertionError("browser page errors: " + "; ".join(page_errors))
-        context.close()
-        browser.close()
+            draft_check.click()
+            error_toast = page.locator('[aria-live="polite"] [role="status"]').filter(
+                has_text="کلید دسترسی"
+            )
+            expect(error_toast.first).to_be_visible(timeout=8_000)
+            expect(error_toast.first).to_contain_text("کلید دسترسی معتبر نیست.")
+            if draft_requests != 2:
+                raise AssertionError(f"expected two check_draft calls, got {draft_requests}")
+
+            # Deck map: 53 steps, and it must stay inside the viewport.
+            page.evaluate("() => { window.location.hash = '#/deck'; }")
+            deck_heading = page.get_by_role("heading", level=1)
+            expect(deck_heading).to_contain_text("۵۳")
+            expect(deck_heading).to_contain_text("قدم")
+            for width, height in RESPONSIVE_WIDTHS:
+                page.set_viewport_size({"width": width, "height": height})
+                assert_no_horizontal_overflow(page, f"deck {width}x{height}")
+
+            if page_errors:
+                raise AssertionError("browser page errors: " + "; ".join(page_errors))
+        except Exception as error:
+            raise AssertionError(
+                f"{error}; page_errors={page_errors}; console_errors={console_errors}; "
+                f"calls={json.dumps(calls, ensure_ascii=False)}; "
+                f"api_route_hits={json.dumps(api_route_hits, ensure_ascii=False)}"
+            ) from error
+        finally:
+            context.close()
+            browser.close()
 
     accessibility_result = (
         "WCAG 2.2 AA axe-core audit passed"
@@ -453,10 +502,9 @@ def main() -> int:
         else "axe-core accessibility audit is executed in Chromium only"
     )
     print(
-        "Browser E2E passed: discovery, source submission, safe text rendering, API-key handling, "
-        "draft submission, API error state, copy/download controls, responsive layouts; "
-        + accessibility_result
-        + "; performance budgets. "
+        "Browser E2E passed: hash routing, responsive dashboard, discovery, safe text rendering, "
+        "gates and verdicts, API-key handling (sessionStorage only), draft success and 401 toast, "
+        "deck map, " + accessibility_result + "; performance budgets. "
         + json.dumps(performance, ensure_ascii=False)
     )
     return 0

@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import json
 import socket
+import tempfile
 import threading
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 import unittest
 import urllib.error
 import urllib.request
@@ -27,6 +29,23 @@ class ArticleFinderHTTPServerTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        dist = Path(cls.tmp.name)
+        (dist / "assets").mkdir()
+        (dist / "favicon.svg").write_text(
+            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M4 4h16v16H4z' fill='#e2a03f'/></svg>",
+            encoding="utf-8",
+        )
+        (dist / "index.html").write_text(
+            "<!doctype html><html lang=\"fa\" dir=\"rtl\"><head><title>مقاله‌یاب</title>"
+            "<script type=\"module\" src=\"/assets/index.js\"></script></head>"
+            "<body><div id=\"root\"></div></body></html>",
+            encoding="utf-8",
+        )
+        (dist / "assets" / "index.js").write_text("console.log('article finder dashboard');\n" * 5, encoding="utf-8")
+        (dist / "assets" / "index.css").write_text(":root{color-scheme:dark}\n" * 5, encoding="utf-8")
+        cls.env = patch.dict("os.environ", {"ARTICLE_FINDER_WEB_DIST": cls.tmp.name})
+        cls.env.start()
         cls.server = RequestTimeoutHTTPServer(("127.0.0.1", 0), ArticleFinderHandler)
         cls.server.daemon_threads = True
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
@@ -38,6 +57,8 @@ class ArticleFinderHTTPServerTests(unittest.TestCase):
         cls.server.shutdown()
         cls.server.server_close()
         cls.thread.join(timeout=2)
+        cls.env.stop()
+        cls.tmp.cleanup()
 
     def request(self, path, data=None, headers=None, method=None):
         request = urllib.request.Request(
@@ -70,20 +91,38 @@ class ArticleFinderHTTPServerTests(unittest.TestCase):
         body = response.read().decode("utf-8")
         self.assertEqual(response.status, 200)
         self.assertIn("text/html", response.headers["Content-Type"])
-        self.assertIn("ARTICLE FINDER", body)
+        self.assertIn('id="root"', body)
+        self.assertIn('dir="rtl"', body)
         self.assertEqual(response.headers["X-Frame-Options"], "DENY")
         self.assertIn("default-src 'self'", response.headers["Content-Security-Policy"])
+        self.assertIn("https://api.openalex.org", response.headers["Content-Security-Policy"])
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
 
-    def test_static_assets_are_served(self):
+    def test_static_assets_are_served_with_immutable_cache(self):
         for path, content_type in (
-            ("/styles.css", "text/css"),
-            ("/app.js", "text/javascript"),
+            ("/assets/index.css", "text/css"),
+            ("/assets/index.js", "text/javascript"),
+            ("/favicon.svg", "image/svg+xml"),
         ):
             with self.subTest(path=path):
                 response = self.request(path)
                 self.assertEqual(response.status, 200)
                 self.assertIn(content_type, response.headers["Content-Type"])
                 self.assertGreater(len(response.read()), 100)
+
+    def test_spa_route_falls_back_to_index_but_missing_assets_do_not(self):
+        route = self.request("/deck")
+        self.assertEqual(route.status, 200)
+        self.assertIn('id="root"', route.read().decode("utf-8"))
+        missing = self.request("/assets/missing.js")
+        self.assertEqual(missing.status, 404)
+        self.assertEqual(json.loads(missing.read())["ok"], False)
+
+    def test_missing_dashboard_build_returns_actionable_503(self):
+        with patch.dict("os.environ", {"ARTICLE_FINDER_WEB_DIST": str(Path(self.tmp.name) / "absent")}):
+            response = self.request("/")
+        self.assertEqual(response.status, 503)
+        self.assertIn("npm", json.loads(response.read())["error"])
 
     def test_health_endpoint_is_live(self):
         response = self.request("/api")

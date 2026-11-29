@@ -164,6 +164,8 @@ references/           the rule set, gates, rubric, reading rules, verification m
 scripts/              search_databases · verify_source · verify_citations · citation_crosswalk · prisma_review · synthesize_literature · render_table · fetch_pdf · check_draft · check_ids · web_api · http_util
 tests/                regression tests for every script and package
 examples/             fixtures whose real output the docs show
+web/                  React + Vite dashboard (components, lib, views, dist)
+api/index.py          Vercel function entry point
 tools/pack_skill.py   builds dist/article-finder.skill
 ```
 
@@ -173,7 +175,7 @@ tools/pack_skill.py   builds dist/article-finder.skill
 python3 tools/pack_skill.py      # -> dist/article-finder.skill
 ```
 
-The archive holds `SKILL.md`, `VERSION`, nine specialized `skills/` playbooks, `references/`, `scripts/`, `tests/` and `examples/` — drop it into a skills directory as-is.
+The archive holds `SKILL.md`, `VERSION`, nine specialized `skills/` playbooks, `references/`, `scripts/`, `tests/` and `examples/` — drop it into a skills directory as-is. The React dashboard is not packaged: only `web/package.json` rides along as version metadata, and the dashboard is built separately with `npm --prefix web run build`.
 
 ## License and attribution
 
@@ -183,23 +185,33 @@ Not affiliated with, or endorsed by, the deck's author or Islamic Azad Universit
 
 ## Web app and API
 
-The Persian-first web interface exposes source discovery, 11-gate source verification and draft checking through the same Python modules as the CLI. The workspace visibly lists all four research modes: source verification and draft checking are available in Web/API; systematic/scoping review and citation identity audit are explicitly marked CLI-only. Full-text PDF retrieval also remains a local CLI-only workflow.
+The Persian-first dashboard is a React + Vite + TypeScript app in `web/`, built on the
+VibeFarsi (Graphite) design system: RTL, self-hosted Vazirmatn, and motion that
+respects `prefers-reduced-motion`. It exposes source discovery, step-by-step
+11-gate source verification, draft checking, the 53-step deck map, and an
+in-browser PDF studio. Systematic/scoping review, citation identity audit and
+full-text retrieval remain CLI-only.
 
-- `/` serves the responsive web workspace.
+- `GET /` serves the built dashboard from `web/dist`.
 - `GET /api` reports API health and supported actions.
 - `POST /api` accepts `discover_sources`, `verify_sources`, or `check_draft`
   and returns structured JSON plus Markdown.
 - `discover_sources` performs a real Crossref bibliographic search and records
   the exact query URL, matched DOI and UTC timestamp. It returns candidates,
   never approvals.
+- `verify_sources` accepts the bounded per-gate evidence records the dashboard
+  collects (`judgements`, `blacklist_checks`, `indexing_evidence`, type-specific
+  evidence and tier fields); the server revalidates every field and
+  `verify_source.decide()` still decides the verdict.
 - `scripts/web_api.py` contains the bounded API and delegates to the existing
   verification/checking modules.
 - `scripts/serve.py` is a standard-library HTTP server for local use and
-  self-managed hosting. It serves only known static assets and routes `/api`
-  to the same API handler.
-- `api/index.py` and `vercel.json` provide the Vercel function adapter.
+  self-managed hosting. It serves the SPA with immutable asset caching, falls
+  back to `index.html` for deep links, and routes `/api` to the API handler.
+- `api/index.py` and `vercel.json` provide the Vercel function adapter and build.
 - The hosted API never exposes `fetch_pdf.py`; arbitrary PDF fetching remains
-  a local CLI workflow, not a public URL-fetch endpoint.
+  a local CLI workflow, not a public URL-fetch endpoint. The PDF studio renders
+  a file the reader already has, entirely in the browser.
 
 ### API boundaries
 
@@ -217,13 +229,17 @@ retries. On Vercel, `ARTICLE_FINDER_API_KEY` is required by default; the browser
 
 ### Local development
 
-Install the pinned runtime dependency, run the offline suite, and start the local HTTP server:
+Install the pinned runtime dependency and the dashboard packages, run the offline
+suite, then build and start the local HTTP server:
 
 ```bash
 python -m pip install -r requirements.txt
+npm --prefix web ci
+npm --prefix web run build
 python -m unittest discover -s tests -t tests -v
 python -m scripts.serve
 ```
 
-The local web/API is available at `http://127.0.0.1:8000/` (or the configured
-`PORT`). Vercel deployment configuration is maintained in `vercel.json`. The current Vercel project is not Git-linked, so pushes to `main` do not auto-deploy; do not deploy until the user explicitly authorizes a release; the Vercel project remains intentionally outside automatic Git deployments. GitHub Actions tests Python 3.10–3.13, browser behavior, lint, security and package contents on pushes to `main`; the live Vercel smoke suite is a separate manual workflow dispatch (`run_production_smoke=true`) and requires the matching API key secret.
+For dashboard work use two terminals: `npm --prefix web run dev` (Vite proxies
+`/api` to `127.0.0.1:8000`) and `python -m scripts.serve`. The local web/API is
+available at `http://127.0.0.1:8000/` (or the configured `PORT`). Vercel deployment configuration is maintained in `vercel.json`. The current Vercel project is not Git-linked, so pushes to `main` do not auto-deploy; do not deploy until the user explicitly authorizes a release; the Vercel project remains intentionally outside automatic Git deployments. GitHub Actions tests Python 3.10–3.13, browser behavior, lint, security and package contents on pushes to `main`; the live Vercel smoke suite is a separate manual workflow dispatch (`run_production_smoke=true`) and requires the matching API key secret.
