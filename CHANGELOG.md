@@ -2,7 +2,17 @@
 
 All notable changes to this skill and web app. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning [SemVer](https://semver.org/).
 
-## [1.1.0] — 2026-11-23
+## [Unreleased]
+
+### Accessibility and public-demo hardening
+
+- Modal dialogs trap Tab, focus their `[data-autofocus]` control, hide the background app with `inert`, restore focus on close, and use a 44px close target.
+- Toasts expose one live region per toast instead of nesting a second live region; tabs handle Home/End.
+- Home hero stat labels now meet the WCAG 2.2 AA contrast threshold.
+- The public demo API is throttled at the Vercel edge to 20 POSTs per minute per client IP (429), in addition to the payload and concurrency guards.
+- Fixed every real HTTPS fetch failing in production because `check_hostname` was passed to `http.client.HTTPSConnection`; added a handler-level regression test.
+
+## [1.1.0] - 2026-11-23
 
 ### Source discovery
 

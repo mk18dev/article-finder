@@ -194,6 +194,10 @@
     animation: rise 600ms var(--motion-ease) both;
   }
 
+  .overlay-in {
+    animation: overlay-in var(--motion) var(--motion-ease) both;
+  }
+
   .reveal-2 { animation-delay: 80ms; }
   .reveal-3 { animation-delay: 160ms; }
   .reveal-4 { animation-delay: 240ms; }
@@ -234,6 +238,11 @@
 @keyframes rise {
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes overlay-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @keyframes float {
