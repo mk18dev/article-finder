@@ -141,6 +141,26 @@ class HttpSecurityTests(unittest.TestCase):
             self.assertEqual(connect.call_args_list[1].args[0], ("8.8.8.8", 443))
             connection.close()
 
+    def test_https_handler_opens_with_supported_connection_arguments(self):
+        """Regression: only do_open keyword the pinned connection accepts is context."""
+        handler = hu._PinnedHTTPSHandler(context=Mock())
+        captured = {}
+
+        def fake_do_open(connection_factory, req, **kwargs):
+            captured["kwargs"] = kwargs
+            captured["request"] = req
+            captured["connection"] = connection_factory("example.org")
+            return "response"
+
+        with patch.object(hu.socket, "getaddrinfo", return_value=answer("1.1.1.1")), \
+             patch.object(hu._PinnedHTTPSHandler, "do_open", side_effect=fake_do_open):
+            result = handler.https_open(hu._request("https://example.org/paper.pdf"))
+
+        self.assertEqual(result, "response")
+        self.assertEqual(set(captured["kwargs"]), {"context"})
+        self.assertEqual(captured["request"].full_url, "https://example.org/paper.pdf")
+        self.assertEqual(captured["connection"]._pinned_addresses, ("1.1.1.1",))
+
     def test_response_size_is_capped(self):
         with patch.object(hu, "MAX_BYTES", 5):
             with self.assertRaises(ValueError):
