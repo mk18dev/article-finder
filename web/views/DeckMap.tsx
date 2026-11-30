@@ -83,7 +83,7 @@ export function DeckMap() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-medium text-brand">مرجع</p>
-          <h1 className="mt-1 text-2xl sm:text-3xl">نقشه‌ی ۵۳ قدم جزوه</h1>
+          <h1 className="mt-1 text-2xl sm:text-3xl">نقشه‌ی ۵۳ قدم</h1>
           <p className="mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">
             هر قدم با صفحه‌ی خودش و دروازه‌هایی که تغذیه می‌کند. علامت‌گذاری «مرور کردم» فقط برای خودت است و
             جایی فرستاده نمی‌شود.
@@ -173,12 +173,13 @@ export function DeckMap() {
             <span className="h-px flex-1 bg-border" aria-hidden="true" />
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((item) => {
+            {items.map((item, index) => {
               const isDone = item.page !== undefined && reviewed.includes(String(item.page));
               return (
                 <Card
                   key={item.page}
-                  className={cn("transition-colors", isDone ? "border-success/30" : "hover:border-brand/35")}
+                  className={cn("reveal card-lift transition-colors", isDone ? "border-success/30" : "hover:border-brand/35")}
+                  style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
                 >
                   <CardContent className="flex items-start gap-3 pt-4">
                     <button
@@ -239,7 +240,7 @@ export function DeckMap() {
           if (!open) setSelected(null);
         }}
         title={selected ? `${selected.step ? `قدم ${fa(selected.step)}` : "صفحه‌ی"} — ${selected.title}` : ""}
-        description={selected ? `صفحه‌ی ${fa(selected.page)} از جزوه · ${selected.phase}` : undefined}
+        description={selected ? `صفحه‌ی ${fa(selected.page)} · ${selected.phase}` : undefined}
         footer={
           selected ? (
             <>
@@ -316,6 +317,18 @@ function Ring2({ value, max }: { value: number; max: number }) {
   const stroke = 6;
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
+  const reduced =
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const [animated, setAnimated] = React.useState(0);
+  const shown = reduced ? ratio : animated;
+
+  React.useEffect(() => {
+    if (reduced) return;
+    const frame = requestAnimationFrame(() => setAnimated(ratio));
+    return () => cancelAnimationFrame(frame);
+  }, [ratio, reduced]);
+
   return (
     <div className="relative inline-flex items-center justify-center" role="img" aria-label={`${fa(value)} از ${fa(max)}`}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
@@ -328,9 +341,9 @@ function Ring2({ value, max }: { value: number; max: number }) {
           strokeWidth={stroke}
           strokeLinecap="round"
           stroke="currentColor"
-          className="text-success transition-[stroke-dashoffset] duration-700"
+          className="text-success transition-[stroke-dashoffset] duration-300 ease-out"
           strokeDasharray={circumference}
-          strokeDashoffset={circumference * (1 - ratio)}
+          strokeDashoffset={circumference * (1 - shown)}
         />
       </svg>
       <span className="absolute text-xs font-bold tabular-nums">{fa(Math.round(ratio * 100))}٪</span>
