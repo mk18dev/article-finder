@@ -340,6 +340,14 @@ def main() -> int:
             assert page.locator("html").get_attribute("lang") == "fa"
             assert page.locator("html").get_attribute("dir") == "rtl"
             assert_no_legacy_copy(page, "home")
+            brand = page.locator("header .wordmark").first
+            expect(brand).to_have_text("Article Finder")
+            page.evaluate("async () => { await document.fonts.ready; }")
+            brand_font = brand.evaluate("element => getComputedStyle(element).fontFamily")
+            if "Space Grotesk" not in brand_font:
+                raise AssertionError(f"brand wordmark is not using the display font: {brand_font}")
+            if not page.evaluate("() => document.fonts.check('600 18px \"Space Grotesk Variable\"')"):
+                raise AssertionError("the Space Grotesk display face did not load")
             stats = page.locator("dl dd")
             expect(stats.nth(0)).to_have_text("۱۱", timeout=5_000)
             expect(stats.nth(1)).to_have_text("۵۳", timeout=5_000)
