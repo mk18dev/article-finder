@@ -118,15 +118,17 @@ function SiteHeader({ route, onNavigate }: { route: Route; onNavigate: (route: R
             onNavigate("home");
           }}
           className="flex min-w-0 items-center gap-2.5 rounded-control py-1"
-          aria-label="مقاله‌یاب، خانه"
+          aria-label="Article Finder، خانه"
         >
           <span className="relative flex size-9 shrink-0 items-center justify-center rounded-field bg-brand text-brand-foreground">
             <SearchCode className="size-4.5" strokeWidth={2} />
             <span className="pulse-ring absolute inset-0 rounded-field border border-brand" aria-hidden="true" />
           </span>
           <span className="min-w-0">
-            <span className="block text-sm font-bold leading-5">مقاله‌یاب</span>
-            <span className="block text-xs leading-4 text-muted-foreground">نسخه {fa("1.1")}</span>
+            <span className="wordmark block whitespace-nowrap text-lg leading-6 sm:text-xl" dir="ltr" lang="en">
+              Article <span className="text-brand">Finder</span>
+            </span>
+            <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">کارگاه پژوهش شواهد‌محور</span>
           </span>
         </a>
 
@@ -201,9 +203,10 @@ function SiteFooter({ onNavigate }: { onNavigate: (route: Route) => void }) {
       <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
           <div className="max-w-md">
-            <p className="flex items-center gap-2 text-sm font-semibold">
+            <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
               <Sparkles className="size-4 text-brand" />
-              مقاله‌یاب، ابزار صداقت پژوهشی
+              <span className="wordmark" dir="ltr" lang="en">Article Finder</span>
+              <span className="font-normal text-muted-foreground">— ابزار صداقت پژوهشی</span>
             </p>
             <p className="mt-2 text-xs leading-6 text-muted-foreground">
               این ابزار به‌جای «تأیید کردن»، شاهد می‌خواهد. هر وضعیتی که می‌بینی از فراداده و قاعده‌های همین
