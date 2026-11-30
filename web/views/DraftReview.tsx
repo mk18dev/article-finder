@@ -43,7 +43,7 @@ export function DraftReview() {
     <div className="space-y-6">
       <div>
         <p className="text-xs font-medium text-brand">ابزار دوم</p>
-        <h1 className="mt-1 text-2xl sm:text-3xl">پیش‌نویس را با همان جزوه بسنج</h1>
+        <h1 className="mt-1 text-2xl sm:text-3xl">پیش‌نویس را با همان قواعد بسنج</h1>
         <p className="mt-2 max-w-3xl text-sm leading-7 text-muted-foreground">
           ده بخش استاندارد مقاله، از عنوان تا منابع. قواعد خودکار از متن استخراج می‌شوند و موارد داوری فقط با
           قضاوت ثبت‌شده تغییر می‌کنند؛ هیچ بخشی خودبه‌خود تأیید نمی‌شود.

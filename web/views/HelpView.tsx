@@ -56,7 +56,7 @@ export function HelpView({ onNavigate }: { onNavigate: (route: Route) => void })
             </Button>
             <Button variant="outline" onClick={() => onNavigate("deck")} className="min-h-11">
               <BookMarked className="size-4" />
-              نقشه‌ی جزوه
+              نقشه‌ی گام‌ها
             </Button>
           </div>
         </div>
@@ -174,7 +174,7 @@ export function HelpView({ onNavigate }: { onNavigate: (route: Route) => void })
 
       <Alert variant="warning" title="این ابزار چه چیزی را اثبات نمی‌کند">
         مقاله‌یاب کیفیت علمی متن را داوری نمی‌کند و جای داور یا کتابدار را نمی‌گیرد. فقط نشان می‌دهد که شاهدهای
-        ثبت‌شده با قاعده‌های جزوه سازگارند یا نه.
+        ثبت‌شده با قاعده‌های روش سازگارند یا نه.
       </Alert>
     </div>
   );

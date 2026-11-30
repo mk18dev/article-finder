@@ -35,7 +35,7 @@ const PdfStudio = React.lazy(() =>
 const ROUTES: { id: Route; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "home", label: "خانه", icon: House },
   { id: "workspace", label: "کارگاه منابع", icon: FlaskConical },
-  { id: "deck", label: "نقشه‌ی جزوه", icon: Map },
+  { id: "deck", label: "نقشه‌ی گام‌ها", icon: Map },
   { id: "draft", label: "بررسی پیش‌نویس", icon: FileSearch },
   { id: "pdf", label: "استودیوی PDF", icon: BookOpenText },
   { id: "help", label: "راهنما", icon: CircleHelp },
@@ -70,23 +70,25 @@ export default function App() {
     <div className="min-h-svh">
       <SiteHeader route={route} onNavigate={go} />
       <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-20 pt-6 sm:px-6">
-        {route === "home" && <HomeView onNavigate={go} />}
-        {route === "workspace" && <Workspace />}
-        {route === "deck" && <DeckMap />}
-        {route === "draft" && <DraftReview />}
-        {route === "pdf" && (
-          <React.Suspense
-            fallback={
-              <div className="space-y-4">
-                <Skeleton className="h-9 w-64" />
-                <Skeleton className="h-96 w-full rounded-surface" />
-              </div>
-            }
-          >
-            <PdfStudio />
-          </React.Suspense>
-        )}
-        {route === "help" && <HelpView onNavigate={go} />}
+        <div key={route} className="page-enter">
+          {route === "home" && <HomeView onNavigate={go} />}
+          {route === "workspace" && <Workspace />}
+          {route === "deck" && <DeckMap />}
+          {route === "draft" && <DraftReview />}
+          {route === "pdf" && (
+            <React.Suspense
+              fallback={
+                <div className="space-y-4">
+                  <Skeleton className="h-9 w-64" />
+                  <Skeleton className="h-96 w-full rounded-surface" shimmer />
+                </div>
+              }
+            >
+              <PdfStudio />
+            </React.Suspense>
+          )}
+          {route === "help" && <HelpView onNavigate={go} />}
+        </div>
       </main>
       <SiteFooter onNavigate={go} />
       <ApiKeyDialog />
@@ -141,7 +143,7 @@ function SiteHeader({ route, onNavigate }: { route: Route; onNavigate: (route: R
               className={cn(
                 "inline-flex min-h-11 items-center gap-1.5 rounded-control px-3 text-xs transition-colors",
                 route === item.id
-                  ? "bg-accent font-semibold text-foreground"
+                  ? "nav-active bg-accent font-semibold text-foreground"
                   : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
               )}
             >
@@ -180,7 +182,7 @@ function SiteHeader({ route, onNavigate }: { route: Route; onNavigate: (route: R
             aria-current={route === item.id ? "page" : undefined}
             className={cn(
               "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-control px-3 text-xs",
-              route === item.id ? "bg-accent font-semibold" : "text-muted-foreground",
+              route === item.id ? "nav-active bg-accent font-semibold" : "text-muted-foreground",
             )}
           >
             <item.icon className="size-3.5" />

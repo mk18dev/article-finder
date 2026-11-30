@@ -1,4 +1,6 @@
+import * as React from "react";
 import { cn, fa } from "@/lib/utils";
+import { useCountUp } from "@/lib/use-count-up";
 import type { GateStatus } from "@/lib/types";
 import { Check, Minus, X } from "lucide-react";
 
@@ -23,6 +25,18 @@ export function Ring({
   const ratio = Math.max(0, Math.min(1, value / safeMax));
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
+  const reduced =
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const [animated, setAnimated] = React.useState(0);
+  const shown = reduced ? ratio : animated;
+
+  React.useEffect(() => {
+    if (reduced) return;
+    const frame = requestAnimationFrame(() => setAnimated(ratio));
+    return () => cancelAnimationFrame(frame);
+  }, [ratio, reduced]);
+
   const toneClass =
     tone === "success" ? "text-success" : tone === "warning" ? "text-warning" : tone === "destructive" ? "text-destructive" : "text-brand";
 
@@ -37,10 +51,10 @@ export function Ring({
           fill="none"
           strokeWidth={stroke}
           strokeLinecap="round"
-          className={cn(toneClass, "transition-[stroke-dashoffset] duration-700 ease-out")}
+          className={cn(toneClass, "transition-[stroke-dashoffset] duration-300 ease-out")}
           stroke="currentColor"
           strokeDasharray={circumference}
-          strokeDashoffset={circumference * (1 - ratio)}
+          strokeDashoffset={circumference * (1 - shown)}
         />
       </svg>
       <span className="absolute inset-0 flex flex-col items-center justify-center text-center leading-none">
@@ -53,6 +67,11 @@ export function Ring({
       </span>
     </div>
   );
+}
+
+export function Counter({ value }: { value: number }) {
+  const current = useCountUp(value);
+  return <>{fa(current)}</>;
 }
 
 export function StatusIcon({ status, className }: { status: GateStatus | "unknown"; className?: string }) {

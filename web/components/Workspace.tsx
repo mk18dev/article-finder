@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Stepper } from "@/components/ui/stepper";
 import { useToast } from "@/components/ui/toast";
 import { GateEditor } from "@/components/GateEditor";
-import { MiniGates, Ring, SectionTitle, StatusIcon, StatusPill } from "@/components/ui-bits";
+import { Counter, MiniGates, Ring, SectionTitle, StatusIcon, StatusPill } from "@/components/ui-bits";
 import { GATES } from "@/lib/gates";
 import { useWorkspace } from "@/lib/workspace";
 import type { Category, StepKey } from "@/lib/types";
@@ -68,10 +68,12 @@ export function Workspace() {
       <div className="rounded-surface border-line border-border bg-card p-5">
         <Stepper steps={steps} current={state.step} />
       </div>
-      {state.step === 0 && <ResearchStep />}
-      {state.step === 1 && <DiscoveryStep />}
-      {state.step === 2 && <GatesStep />}
-      {state.step === 3 && <ResultsStep />}
+      <div key={state.step} className="page-enter">
+        {state.step === 0 && <ResearchStep />}
+        {state.step === 1 && <DiscoveryStep />}
+        {state.step === 2 && <GatesStep />}
+        {state.step === 3 && <ResultsStep />}
+      </div>
     </div>
   );
 }
@@ -86,14 +88,14 @@ function ResearchStep() {
       <Card className="lg:col-span-2">
         <CardHeader>
           <p className="text-xs font-medium text-brand">گام ۰۱ — طرح جست‌وجو</p>
-          <CardTitle>عبارت جست‌وجو را از جزوه بساز</CardTitle>
+          <CardTitle>عبارت جست‌وجو را بساز</CardTitle>
           <CardDescription>
-            جزوه می‌گوید جست‌وجو با یک کلیدواژه‌ی مجاز و موضوع پژوهش انجام می‌شود. همین ترکیب، شاهد دروازه‌ی S3 است.
+            جست‌وجو با یک کلیدواژه‌ی مجاز و موضوع پژوهش انجام می‌شود. همین ترکیب، شاهد دروازه‌ی S3 است.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="کلیدواژه‌ی مجاز" hint="از فهرست جزوه؛ نباید واژه‌ی آزاد باشد.">
+            <Field label="کلیدواژه‌ی مجاز" hint="از فهرست مجاز؛ نباید واژه‌ی آزاد باشد.">
               <Select
                 value={form.lead}
                 onChange={(event) => setForm({ lead: event.target.value })}
@@ -204,7 +206,7 @@ function ResearchStep() {
           <CardContent className="pt-5 text-xs leading-6 text-muted-foreground">
             <span className="mb-1 flex items-center gap-2 font-medium text-foreground">
               <BookOpen className="size-4 text-brand" />
-              قاعده‌ی جزوه، قدم ۸
+              قاعده‌ی روش، قدم ۸
             </span>
             کلیدواژه‌ی جست‌وجو باید از فهرست مجاز بیاید و موضوع پژوهش را همراه داشته باشد؛ وگرنه دروازه‌ی S3 از ابتدا رد می‌شود.
           </CardContent>
@@ -249,7 +251,7 @@ function DiscoveryStep() {
         <EmptyState
           icon={FileSearch}
           title="نتیجه‌ای نیست"
-          description="عبارت را دقیق‌تر کن یا کلیدواژه‌ی دیگری از فهرست جزوه انتخاب کن."
+          description="عبارت را دقیق‌تر کن یا کلیدواژه‌ی دیگری از فهرست مجاز انتخاب کن."
           action={
             <Button variant="brand" onClick={() => setStep(0)} className="min-h-11">
               بازگشت به طرح
@@ -269,7 +271,7 @@ function DiscoveryStep() {
               data-doi={candidate.doi}
               onClick={() => toggleCandidate(candidate.doi)}
               className={cn(
-                "reveal rounded-surface border p-5 text-start transition-colors",
+                "reveal card-lift rounded-surface border p-5 text-start transition-colors",
                 active ? "border-brand bg-brand/5" : "border-border bg-card hover:bg-accent/40",
               )}
               style={{ animationDelay: `${index * 60}ms` }}
@@ -327,7 +329,7 @@ function GatesStep() {
       <SectionTitle
         kicker="گام ۰۳ — دروازه‌ها"
         title="قدم‌به‌قدم، با شاهد"
-        description="هر دروازه فقط وقتی سبز می‌شود که شاهد ثبت‌شده‌اش از فراداده و قواعد جزوه رد شود. «در انتظار» یعنی شاهد ناقص است."
+        description="هر دروازه فقط وقتی سبز می‌شود که شاهد ثبت‌شده‌اش از فراداده و قواعد روش رد شود. «در انتظار» یعنی شاهد ناقص است."
         action={
           <div className="flex flex-wrap items-end gap-2">
             <Field label="حد نصاب">
@@ -458,7 +460,7 @@ function GatesStep() {
                       </button>
 
                       {isOpen && (
-                        <div className="space-y-5 border-t border-border p-4">
+                        <div className="overlay-in space-y-5 border-t border-border p-4">
                           <p className="text-xs leading-6 text-muted-foreground">{gate.how}</p>
                           {notes[gate.key] && <Alert variant="warning" title={`دلیل وضعیت ${gate.key}`}>{notes[gate.key]}</Alert>}
                           {shot?.evidence?.[gate.key] && (
@@ -560,17 +562,17 @@ function ResultsStep() {
       <div className="grid gap-4 sm:grid-cols-4">
         <Card className="p-5">
           <p className="text-xs text-muted-foreground">تأییدشده</p>
-          <p className="mt-2 text-3xl font-bold tabular-nums text-success">{fa(approved)}</p>
+          <p className="mt-2 text-3xl font-bold tabular-nums text-success"><Counter value={approved} /></p>
           <p className="mt-1 text-xs text-muted-foreground">از {fa(total)} منبع</p>
         </Card>
         <Card className="p-5">
           <p className="text-xs text-muted-foreground">در انتظار</p>
-          <p className="mt-2 text-3xl font-bold tabular-nums text-warning">{fa(pending)}</p>
+          <p className="mt-2 text-3xl font-bold tabular-nums text-warning"><Counter value={pending} /></p>
           <p className="mt-1 text-xs text-muted-foreground">شاهد ناقص</p>
         </Card>
         <Card className="p-5">
           <p className="text-xs text-muted-foreground">ردشده</p>
-          <p className="mt-2 text-3xl font-bold tabular-nums text-destructive">{fa(rejected)}</p>
+          <p className="mt-2 text-3xl font-bold tabular-nums text-destructive"><Counter value={rejected} /></p>
           <p className="mt-1 text-xs text-muted-foreground">ناسازگار با قاعده</p>
         </Card>
         <Card className="flex items-center justify-center p-5">
@@ -582,7 +584,7 @@ function ResultsStep() {
       </div>
 
       <div className="space-y-4">
-        {verification.results.map((item) => {
+        {verification.results.map((item, index) => {
           const article = item.article as {
             title?: string;
             doi?: string;
@@ -592,7 +594,7 @@ function ResultsStep() {
           };
           const draft = drafts.find((entry) => entry.doi.toLowerCase() === String(article.doi ?? "").toLowerCase());
           return (
-            <Card key={String(article.doi)} data-testid="result-item" data-verdict={item.verdict}>
+            <Card key={String(article.doi)} data-testid="result-item" data-verdict={item.verdict} className="reveal card-lift" style={{ animationDelay: `${Math.min(index, 6) * 50}ms` }}>
               <CardHeader className="gap-3">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">

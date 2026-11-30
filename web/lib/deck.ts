@@ -15,7 +15,7 @@ export interface DeckStep {
  * `references/slide-coverage.md`. The deck itself is not redistributed.
  */
 export const DECK: DeckStep[] = [
-  { step: null, page: 1, title: "صفحه‌ی عنوان", description: "روش پژوهش و ارائه", phase: "پیش‌درآمد", chapter: 0, gates: [] },
+  { step: null, page: 1, title: "صفحه‌ی عنوان", description: "نقشه‌ی گام‌ها", phase: "پیش‌درآمد", chapter: 0, gates: [] },
   { step: null, page: 2, title: "فهرست", description: "دو فصل: روش جست‌وجو و نگارش مقاله", phase: "پیش‌درآمد", chapter: 0, gates: [] },
   { step: null, page: 3, title: "کتاب مرجع", description: "شیوه‌ی ارائه‌ی مطالب علمی و فنی", phase: "پیش‌درآمد", chapter: 0, gates: [] },
   { step: null, page: 4, title: "شروع فصل اول", description: "روش جست‌وجو", phase: "پیش‌درآمد", chapter: 0, gates: [] },

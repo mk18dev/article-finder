@@ -232,7 +232,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       if (result.candidates.length === 0) {
         toast({
           title: "نتیجه‌ای برنگشت.",
-          description: "عبارت را دقیق‌تر کن یا کلیدواژه‌ی دیگری از فهرست جزوه را امتحان کن.",
+          description: "عبارت را دقیق‌تر کن یا کلیدواژه‌ی دیگری از فهرست مجاز را امتحان کن.",
           variant: "error",
         });
       } else {
