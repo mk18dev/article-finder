@@ -33,6 +33,19 @@ def assert_no_horizontal_overflow(page, label: str) -> None:
 
 
 def run_axe(page, label: str) -> None:
+    # Entry animations fade text in from opacity 0; let them settle so contrast
+    # is measured on the final colours instead of a mid-animation blend.
+    page.evaluate(
+        """async () => {
+            const running = document.getAnimations().filter(
+                (animation) => animation.playState === "running"
+            );
+            await Promise.race([
+                Promise.all(running.map((animation) => animation.finished.catch(() => {}))),
+                new Promise((resolve) => setTimeout(resolve, 1500)),
+            ]);
+        }"""
+    )
     violations = page.evaluate(
         """async (tags) => {
             const result = await window.axe.run(document, {
@@ -55,6 +68,24 @@ def run_axe(page, label: str) -> None:
             f"WCAG 2.2 AA violations on {label}: "
             + json.dumps(violations, ensure_ascii=False)
         )
+
+
+def assert_no_legacy_copy(page, label: str) -> None:
+    text = page.locator("body").inner_text()
+    for phrase in ("جزوه", "بر اساس جزوه", "طبق جزوه"):
+        if phrase in text:
+            raise AssertionError(f"legacy copy {phrase!r} is still visible on {label}")
+
+
+def assert_motion_is_alive(page, label: str) -> None:
+    if page.locator(".page-enter").count() != 1:
+        raise AssertionError(f"missing route transition wrapper on {label}")
+    page.evaluate("() => window.scrollTo(0, document.body.scrollHeight)")
+    page.wait_for_timeout(700)
+    visible = page.locator(".reveal-scroll.is-visible").count()
+    if visible == 0:
+        raise AssertionError(f"scroll reveal never became visible on {label}")
+    page.evaluate("() => window.scrollTo(0, 0)")
 
 
 def main() -> int:
@@ -308,6 +339,12 @@ def main() -> int:
             assert response is not None and response.status == 200
             assert page.locator("html").get_attribute("lang") == "fa"
             assert page.locator("html").get_attribute("dir") == "rtl"
+            assert_no_legacy_copy(page, "home")
+            stats = page.locator("dl dd")
+            expect(stats.nth(0)).to_have_text("۱۱", timeout=5_000)
+            expect(stats.nth(1)).to_have_text("۵۳", timeout=5_000)
+            expect(stats.nth(2)).to_have_text("۶۰", timeout=5_000)
+            assert_motion_is_alive(page, "home")
 
             # Mobile: the status pill is hidden below the sm breakpoint; the nav row is visible.
             status_pill = page.locator('[data-testid="engine-status"]')
@@ -371,6 +408,7 @@ def main() -> int:
             # Workspace: plan -> discovery -> gates -> results.
             page.evaluate("() => { window.location.hash = '#/workspace'; }")
             expect(page.locator('[data-testid="topic"]')).to_be_visible()
+            assert_no_legacy_copy(page, "workspace")
             lead_select = page.locator("select").first
             if lead_select.input_value() != "Survey":
                 raise AssertionError(
@@ -490,12 +528,32 @@ def main() -> int:
             deck_heading = page.get_by_role("heading", level=1)
             expect(deck_heading).to_contain_text("۵۳")
             expect(deck_heading).to_contain_text("قدم")
+            assert_no_legacy_copy(page, "deck")
             for width, height in RESPONSIVE_WIDTHS:
                 page.set_viewport_size({"width": width, "height": height})
                 assert_no_horizontal_overflow(page, f"deck {width}x{height}")
 
             if page_errors:
                 raise AssertionError("browser page errors: " + "; ".join(page_errors))
+
+            # Reduced motion: counters land immediately and scroll reveals stay visible.
+            reduced_context = browser.new_context(
+                viewport={"width": 390, "height": 844},
+                reduced_motion="reduce",
+            )
+            try:
+                reduced_page = reduced_context.new_page()
+                reduced_page.route("**/*", api_route)
+                reduced_page.goto(BASE_URL, wait_until="networkidle", timeout=20_000)
+                expect(reduced_page.locator("dl dd").nth(0)).to_have_text("۱۱")
+                hidden = reduced_page.locator(".reveal-scroll:not(.is-visible)").count()
+                if hidden != 0:
+                    raise AssertionError(
+                        f"reduced motion left {hidden} scroll-reveal blocks hidden"
+                    )
+                assert_no_legacy_copy(reduced_page, "home (reduced motion)")
+            finally:
+                reduced_context.close()
         except Exception as error:
             raise AssertionError(
                 f"{error}; page_errors={page_errors}; console_errors={console_errors}; "

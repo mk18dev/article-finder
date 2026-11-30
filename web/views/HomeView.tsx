@@ -7,6 +7,8 @@ import { GATES } from "@/lib/gates";
 import { DECK } from "@/lib/deck";
 import { fa } from "@/lib/utils";
 import { Ring } from "@/components/ui-bits";
+import { Reveal } from "@/components/Reveal";
+import { useCountUp } from "@/lib/use-count-up";
 import {
   ArrowLeft,
   BookOpenText,
@@ -28,7 +30,7 @@ type Route = "home" | "workspace" | "deck" | "draft" | "pdf" | "help";
 const FLOW = [
   {
     title: "طرح جست‌وجو",
-    description: "کلیدواژه‌ی مجاز جزوه را با موضوع پژوهش ترکیب می‌کنی؛ همین ترکیب، شاهد دروازه‌ی S3 می‌شود.",
+    description: "کلیدواژه‌ی مجاز را با موضوع پژوهش ترکیب می‌کنی؛ همین ترکیب، شاهد دروازه‌ی S3 می‌شود.",
     icon: FileSearch,
   },
   {
@@ -84,6 +86,8 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
     <div className="space-y-16 sm:space-y-20">
       <section className="relative">
         <div className="surface-grid pointer-events-none absolute -inset-x-4 -top-8 h-80 opacity-60 sm:-inset-x-6" aria-hidden="true" />
+        <div aria-hidden="true" className="float-slow pointer-events-none absolute -top-4 end-8 size-40 rounded-full bg-brand/10 blur-3xl" />
+        <div aria-hidden="true" className="float-slower pointer-events-none absolute top-44 start-2 size-32 rounded-full bg-brand/5 blur-3xl" />
         <div className="relative grid items-center gap-10 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <p className="reveal inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/10 px-3 py-1 text-xs text-brand">
@@ -96,7 +100,7 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
               <span className="text-gradient-warm">با شاهد بسنج.</span>
             </h1>
             <p className="reveal reveal-3 mt-5 max-w-xl text-sm leading-8 text-muted-foreground sm:text-base">
-              مقاله‌یاب همان ورک‌فلوی جزوه را اجرا می‌کند: جست‌وجوی واقعی، یازده دروازه‌ی شاهددار و حکمی که
+              مقاله‌یاب همین روند را اجرا می‌کند: جست‌وجوی واقعی، یازده دروازه‌ی شاهددار و حکمی که
               فقط سرور می‌دهد. هیچ تیک نمایشی و هیچ «تأیید ساختگی» در کار نیست.
             </p>
             <div className="reveal reveal-4 mt-7 flex flex-wrap items-center gap-3">
@@ -111,13 +115,15 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
             </div>
             <dl className="reveal reveal-5 mt-9 grid max-w-lg grid-cols-3 gap-4 border-t border-border pt-6">
               {[
-                { label: "دروازه‌ی شاهددار", value: fa(GATES.length) },
-                { label: "قدم جزوه", value: fa(steps.length) },
-                { label: "صفحه‌ی مرجع", value: fa(DECK.length) },
+                { label: "دروازه‌ی شاهددار", value: GATES.length },
+                { label: "قدم روش", value: steps.length },
+                { label: "صفحه‌ی مرجع", value: DECK.length },
               ].map((item) => (
                 <div key={item.label}>
                   <dt className="text-xs text-foreground/80">{item.label}</dt>
-                  <dd className="mt-1 text-2xl font-bold tabular-nums">{item.value}</dd>
+                  <dd className="mt-1 text-2xl font-bold tabular-nums">
+                    <StatValue value={item.value} />
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -185,7 +191,7 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
         <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {FLOW.map((item, index) => (
             <li key={item.title} className="reveal" style={{ animationDelay: `${index * 70}ms` }}>
-              <Card className="h-full">
+              <Card className="card-lift h-full">
                 <CardContent className="space-y-3 pt-5">
                   <div className="flex items-center justify-between">
                     <span className="flex size-9 items-center justify-center rounded-field bg-accent">
@@ -217,34 +223,36 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
             {fa(GATES.length)} دروازه
           </Badge>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {GATES.map((gate) => (
-            <Card key={gate.key} className="group transition-colors hover:border-brand/35">
-              <CardContent className="flex items-start gap-3 pt-5">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-field border border-border bg-secondary/60 text-xs font-bold tabular-nums" dir="ltr">
-                  {gate.key}
-                </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold">{gate.title}</p>
-                  <p className="mt-1 text-xs leading-6 text-muted-foreground">{gate.question}</p>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    قدم‌های {fa(gate.deckSteps[0])} تا {fa(gate.deckSteps[gate.deckSteps.length - 1])} جزوه
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        <Reveal>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {GATES.map((gate) => (
+              <Card key={gate.key} className="card-lift group transition-colors hover:border-brand/35">
+                <CardContent className="flex items-start gap-3 pt-5">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-field border border-border bg-secondary/60 text-xs font-bold tabular-nums" dir="ltr">
+                    {gate.key}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold">{gate.title}</p>
+                    <p className="mt-1 text-xs leading-6 text-muted-foreground">{gate.question}</p>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      گام‌های {fa(gate.deckSteps[0])} تا {fa(gate.deckSteps[gate.deckSteps.length - 1])}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </Reveal>
       </section>
 
       <section className="grid gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader className="flex-row items-start justify-between gap-3">
             <div>
-              <p className="text-xs text-brand">جزوه‌ی مرجع</p>
-              <CardTitle className="mt-1">۶۰ صفحه، دو فصل، یک قاعده</CardTitle>
+              <p className="text-xs text-brand">مرجع روش</p>
+              <CardTitle className="mt-1">دو فصل، یک قاعده</CardTitle>
               <CardDescription>
-                «روش پژوهش و ارائه» اثر نیلوفر میرزایی چهارده؛ هر قدم به یک یا چند دروازه وصل است.
+                یک مسیر روشن از طرح پرسش تا خروجی؛ هر گام به یک یا چند دروازه وصل است.
               </CardDescription>
             </div>
             <ScrollText className="size-5 shrink-0 text-muted-foreground" />
@@ -334,5 +342,10 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
       </section>
     </div>
   );
+}
+
+function StatValue({ value }: { value: number }) {
+  const current = useCountUp(value);
+  return <>{fa(current)}</>;
 }
 
