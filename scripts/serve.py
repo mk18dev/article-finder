@@ -48,6 +48,7 @@ SECURITY_HEADERS = (
     (
         "Content-Security-Policy",
         "default-src 'self'; script-src 'self'; style-src 'self'; "
+        "style-src-attr 'unsafe-inline'; "
         "img-src 'self' data: blob:; font-src 'self'; "
         "connect-src 'self' https://api.openalex.org; "
         "worker-src 'self' blob:; object-src 'none'; "
