@@ -23,7 +23,7 @@ import {
   SearchCode,
   ShieldCheck,
   Sparkles,
-} from "lucide-react";
+} from "@/components/icons";
 
 type Route = "home" | "workspace" | "deck" | "draft" | "pdf" | "help";
 

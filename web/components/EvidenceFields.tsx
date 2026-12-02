@@ -3,7 +3,7 @@ import { Field, Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { EvidenceRecord } from "@/lib/types";
-import { Check, X } from "lucide-react";
+import { Check, X } from "@/components/icons";
 
 export function nowIso(): string {
   return new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
