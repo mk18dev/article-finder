@@ -23,7 +23,7 @@ import {
   Plus,
   Search,
   ShieldCheck,
-} from "lucide-react";
+} from "@/components/icons";
 
 const MAX_SIZE = 40 * 1024 * 1024;
 

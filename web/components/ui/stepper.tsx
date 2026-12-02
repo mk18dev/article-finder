@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Check } from "@/components/icons";
 import { cn, fa } from "@/lib/utils";
 
 export interface StepperProps {

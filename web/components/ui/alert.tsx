@@ -1,4 +1,4 @@
-import { AlertCircle, AlertTriangle, CheckCircle2, Info } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle2, Info } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 type Variant = "info" | "success" | "warning" | "destructive";

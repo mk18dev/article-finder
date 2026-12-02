@@ -9,7 +9,7 @@ import { EmptyEvidence, EvidenceFields, emptyEvidence, nowIso, isEvidenceReady }
 import { type Gate } from "@/lib/gates";
 import type { EvidenceRecord, SourceDraft, StepKey } from "@/lib/types";
 import { fa } from "@/lib/utils";
-import { CircleCheck, CircleDashed, Plus } from "lucide-react";
+import { CircleCheck, CircleDashed, Plus } from "@/components/icons";
 
 type Patch = Partial<SourceDraft>;
 

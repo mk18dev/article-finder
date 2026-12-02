@@ -17,7 +17,7 @@ import {
   Filter,
   Search,
   ShieldCheck,
-} from "lucide-react";
+} from "@/components/icons";
 
 const STORAGE = "article-finder-deck-reviewed";
 

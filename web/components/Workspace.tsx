@@ -27,7 +27,7 @@ import {
   RotateCcw,
   Search,
   ShieldCheck,
-} from "lucide-react";
+} from "@/components/icons";
 
 const CATEGORIES: { value: Category; label: string; hint: string }[] = [
   { value: "concept", label: "مفهوم", hint: "مفهوم یا تعریف پایه" },

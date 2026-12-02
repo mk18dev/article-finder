@@ -12,7 +12,7 @@ import { Ring, StatusIcon } from "@/components/ui-bits";
 import { useWorkspace } from "@/lib/workspace";
 import { cn, fa } from "@/lib/utils";
 import type { DraftCheck } from "@/lib/types";
-import { Check, ClipboardCheck, Download, FileText, Loader2, RotateCcw, X } from "lucide-react";
+import { Check, ClipboardCheck, Download, FileText, Loader2, RotateCcw, X } from "@/components/icons";
 
 type Manual = Record<string, { ok: boolean | null; note: string }>;
 
