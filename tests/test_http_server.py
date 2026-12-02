@@ -96,7 +96,26 @@ class ArticleFinderHTTPServerTests(unittest.TestCase):
         self.assertEqual(response.headers["X-Frame-Options"], "DENY")
         self.assertIn("default-src 'self'", response.headers["Content-Security-Policy"])
         self.assertIn("https://api.openalex.org", response.headers["Content-Security-Policy"])
+        self.assertIn(
+            "style-src 'self' 'unsafe-inline'",
+            response.headers["Content-Security-Policy"],
+            "inline style attributes carry progress widths and stagger delays",
+        )
         self.assertEqual(response.headers["Cache-Control"], "no-store")
+
+    def test_vercel_csp_matches_the_local_server(self):
+        config = json.loads(
+            (Path(__file__).resolve().parents[1] / "vercel.json").read_text(encoding="utf-8")
+        )
+        headers = {
+            header["key"]: header["value"]
+            for group in config["headers"]
+            for header in group["headers"]
+        }
+        csp = headers["Content-Security-Policy"]
+        self.assertIn("script-src 'self'", csp)
+        self.assertIn("style-src 'self' 'unsafe-inline'", csp)
+        self.assertNotIn("script-src 'self' 'unsafe-inline'", csp)
 
     def test_static_assets_are_served_with_immutable_cache(self):
         for path, content_type in (
