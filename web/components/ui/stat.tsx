@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpLeft } from "lucide-react";
+import { ArrowDownLeft, ArrowUpLeft } from "@/components/icons";
 import { cn, faPercent } from "@/lib/utils";
 
 export interface StatProps {

@@ -2,7 +2,7 @@
 
 /* oxlint-disable react/only-export-components -- the provider, its card and the hook are one public module. */
 import * as React from "react";
-import { AlertCircle, Check, Info, X } from "lucide-react";
+import { AlertCircle, Check, Info, X } from "@/components/icons";
 import { cn, fa } from "@/lib/utils";
 
 export type Toast = {

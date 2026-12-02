@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { FileUp, X } from "lucide-react";
+import { FileUp, X } from "@/components/icons";
 import { cn, faFileSize } from "@/lib/utils";
 
 export interface FileUploadProps {

@@ -1,4 +1,4 @@
-import { Inbox } from "lucide-react";
+import { Inbox } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 export interface EmptyStateProps {

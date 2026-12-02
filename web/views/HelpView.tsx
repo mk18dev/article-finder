@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GATES } from "@/lib/gates";
 import { fa } from "@/lib/utils";
-import { ArrowLeft, BookMarked, KeyRound, LockKeyhole, Scale, ShieldCheck, Terminal } from "lucide-react";
+import { ArrowLeft, BookMarked, KeyRound, LockKeyhole, Scale, ShieldCheck, Terminal } from "@/components/icons";
 
 type Route = "home" | "workspace" | "deck" | "draft" | "pdf" | "help";
 

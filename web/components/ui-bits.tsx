@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn, fa } from "@/lib/utils";
 import { useCountUp } from "@/lib/use-count-up";
 import type { GateStatus } from "@/lib/types";
-import { Check, Minus, X } from "lucide-react";
+import { Check, Minus, X } from "@/components/icons";
 
 export function Ring({
   value,
