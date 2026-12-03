@@ -167,7 +167,10 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
                 </ul>
                 <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <CheckCircle2 className="size-3.5 text-success" />
-                  هر یازده دروازه = یک منبع تأییدشده
+                  هر یازده دروازه = پروندهٔ شواهد کامل
+                </p>
+                <p className="text-xs leading-6 text-muted-foreground">
+                  سبز یعنی شاهدِ لازم ثبت شده است؛ نه اینکه سامانه آن را مستقل راستی‌آزمایی کرده باشد.
                 </p>
               </CardContent>
             </Card>
