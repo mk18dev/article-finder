@@ -323,6 +323,11 @@ class RequestBoundaryTests(unittest.TestCase):
             },
         )
         self.assertIn("full-text-retrieval-cli", sent["payload"]["capabilities"])
+        self.assertEqual(sent["payload"]["rate_limit"]["scope"], "per-instance")
+        self.assertEqual(
+            sent["payload"]["rate_limit"]["public_posts_per_minute"],
+            api._RATE_LIMITER.limit,
+        )
 
     def test_draft_limit_is_enforced_at_180000_characters(self):
         with self.assertRaises(api.RequestError) as raised:
