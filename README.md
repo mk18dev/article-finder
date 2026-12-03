@@ -250,7 +250,7 @@ For dashboard work use two terminals: `npm --prefix web run dev` (Vite proxies
 available at `http://127.0.0.1:8000/` (or the configured `PORT`). Vercel deployment configuration is maintained in `vercel.json`. The current Vercel project is not Git-linked, so pushes to `main` do not auto-deploy; do not deploy until the user explicitly authorizes a release; the Vercel project remains intentionally outside automatic Git deployments.
 
 The current production demo is
-`https://articlefinder-app.vercel.app`, pinned to the commit named in
+`https://article-finder-app.vercel.app`, pinned to the commit named in
 its deployment record. It runs with `ARTICLE_FINDER_PUBLIC_MODE=1` so the
 dashboard can be tried without an access key; the request caps, rejection
 rules and per-instance public limit of 20 POSTs per minute per IP above still apply. To make
