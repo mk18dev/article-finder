@@ -316,6 +316,10 @@
     display: none;
   }
 
+  .nav-rail {
+    mask-image: linear-gradient(to left, black calc(100% - 24px), transparent);
+  }
+
   .toast-stack {
     width: min(360px, calc(100vw - 2rem));
     z-index: 60;
