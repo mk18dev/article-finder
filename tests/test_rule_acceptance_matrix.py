@@ -13,7 +13,7 @@ from scripts import check_draft as cd
 
 class DraftRuleAcceptanceMatrixTests(unittest.TestCase):
     def setUp(self) -> None:
-        cd.LANG = "en"
+        cd.LANG.set("en")
         self.sections = {section: "Sample reviewer-authored content." for section in cd.SECTIONS}
 
     def test_exactly_76_unique_rules_are_registered(self) -> None:

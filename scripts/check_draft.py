@@ -26,10 +26,11 @@ import argparse
 import datetime
 import json
 import re
+from contextvars import ContextVar
 from typing import Any, Callable, Iterable
 
 ZW = "\u200c"
-LANG = "en"
+LANG: ContextVar[str] = ContextVar("check_draft_lang", default="en")
 Row = tuple[str, str, bool | None, str, str, str]
 Step = Callable[[str, dict[str, str]], tuple[bool | None, str]]
 Rule = tuple[str, str, str, Step | None, str, str]
@@ -76,12 +77,12 @@ FA_DIGITS: dict[int, int] = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
 
 
 def T(en: str, fa: str) -> str:
-    return fa if LANG == "fa" else en
+    return fa if LANG.get() == "fa" else en
 
 
 def N(value: object) -> str:
     text = str(value)
-    return text.translate(FA_DIGITS) if LANG == "fa" else text
+    return text.translate(FA_DIGITS) if LANG.get() == "fa" else text
 
 
 def LST(items: Iterable[str]) -> str:
@@ -576,14 +577,13 @@ def render(results: list[Row], lang: str) -> str:
 
 
 def main() -> int:
-    global LANG
     p = argparse.ArgumentParser(description="Check an article draft against the Chapter 2 rules.")
     p.add_argument("draft")
     p.add_argument("--lang", choices=["fa", "en"], default="en")
     p.add_argument("--manual", help="JSON file with verdicts for manual rules")
     p.add_argument("--json", action="store_true", help="print results as JSON")
     a = p.parse_args()
-    LANG = a.lang
+    LANG.set(a.lang)
     with open(a.draft, encoding="utf-8") as f:
         secs = parse(f.read())
     results = evaluate(secs, load_manual(a.manual))
