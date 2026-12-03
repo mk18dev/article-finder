@@ -18,6 +18,8 @@ All notable changes to this skill and web app. Format: [Keep a Changelog](https:
 - Public mode enforces 20 POSTs per minute per client IP per Python instance and returns 429 with `Retry-After`; `GET /api` reports the active ceiling under `rate_limit`, and the docs no longer claim a distributed limiter that the repository did not contain.
 - Draft language moved from a mutable `check_draft.LANG` global to a `ContextVar`, so `run_draft_check` no longer needs a lock to localize results.
 - `README`, `CHANGELOG`, the CI default production URL and the deployed alias all point at `https://article-finder-app.vercel.app`.
+- Production was redeployed on 2026-12-03 from `c022714`; the checks recorded against the live deployment are: the served HTML carries `og:*`, `twitter:card`, `canonical` and JSON-LD, `GET /api` returns `rate_limit.public_posts_per_minute: 20`, the 21st POST inside one minute returns 429 with `Retry-After`, and Chromium, Firefox and WebKit all load the page with no console error and no horizontal overflow at 390px.
+- The mobile route rail fades its clipped edge instead of cutting a label mid-word.
 
 ### Maintainability
 

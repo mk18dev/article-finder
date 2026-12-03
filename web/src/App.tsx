@@ -172,7 +172,7 @@ function SiteHeader({ route, onNavigate }: { route: Route; onNavigate: (route: R
         </div>
       </div>
 
-      <div className="no-scrollbar flex gap-1 overflow-x-auto border-t border-border px-2 pb-2 pt-1.5 md:hidden">
+      <div className="nav-rail no-scrollbar flex gap-1 overflow-x-auto border-t border-border px-2 pb-2 pt-1.5 md:hidden">
         {ROUTES.map((item) => (
           <a
             key={item.id}
