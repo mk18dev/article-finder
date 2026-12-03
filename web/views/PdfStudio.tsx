@@ -141,8 +141,8 @@ export function PdfStudio() {
     <div className="space-y-6">
       <div>
         <p className="text-xs font-medium text-brand">خواندن و بررسی</p>
-        <h1 className="mt-1 text-2xl sm:text-3xl">استودیوی PDF</h1>
-        <p className="mt-2 max-w-3xl text-sm leading-7 text-muted-foreground">
+        <h1 className="mt-1 text-2xl sm:text-2xl">استودیوی PDF</h1>
+        <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
           فایل را از دستگاه خودت باز کن؛ پردازش کامل در مرورگر انجام می‌شود و هیچ بایتی آپلود نمی‌شود. برای
           مقاله‌ی DOI‌دار، وضعیت دسترسی آزاد را از OpenAlex می‌خوانیم تا مسیر قانونی را ببینی.
         </p>
@@ -285,7 +285,7 @@ export function PdfStudio() {
             <Card>
               <CardContent className="space-y-3 pt-5">
                 <p className="text-sm font-medium">دسترسی به فایل</p>
-                <p className="text-xs leading-6 text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   همین فایل را می‌توانی جداگانه ذخیره کنی. محتوای فایل از دستگاه خودت می‌آید.
                 </p>
                 <a
@@ -388,7 +388,7 @@ function OpenAccessCard() {
               <span className="text-xs text-muted-foreground tabular-nums">{fa(result.links.length)} پیوند</span>
             </div>
             {result.links.length === 0 ? (
-              <p className="rounded-field border border-dashed border-input p-3 text-xs leading-6 text-muted-foreground">
+              <p className="rounded-field border border-dashed border-input p-3 text-xs text-muted-foreground">
                 نسخه‌ی آزادی برای این DOI ثبت نشده است. صفحه‌ی ناشر را ببین یا از کتابخانه‌ی دانشگاه بخواه.
               </p>
             ) : (
@@ -422,11 +422,11 @@ function OpenAccessCard() {
           </div>
         )}
 
-        <p className="flex items-start gap-1.5 text-xs leading-6 text-muted-foreground">
+        <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
           <ShieldCheck className="mt-1 size-3.5 shrink-0 text-success" />
           OpenAlex فقط پیوند و مجوز را می‌گوید؛ حق استفاده را نمی‌سازد.
         </p>
-        <p className="flex items-start gap-1.5 text-xs leading-6 text-muted-foreground">
+        <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
           <FileWarning className="mt-1 size-3.5 shrink-0 text-warning" />
           اگر پیوند ناشر پول خواست، از مسیر کتابخانه یا بین‌کتابخانه‌ای استفاده کن.
         </p>

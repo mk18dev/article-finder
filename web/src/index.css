@@ -114,6 +114,19 @@
 }
 /* --- vibefarsi:tailwind-map-end --- */
 
+/* One line-height per size: the only vertical rhythm in the app. */
+@theme {
+  --text-xs--line-height: 20px;
+  --text-sm--line-height: 24px;
+  --text-base--line-height: 28px;
+  --text-lg--line-height: 28px;
+  --text-xl--line-height: 28px;
+  --text-2xl--line-height: 32px;
+  --text-3xl--line-height: 40px;
+  --text-4xl--line-height: 44px;
+  --text-5xl--line-height: 60px;
+}
+
 /* حالت‌های حرکتی که کامپوننت‌ها با نام صدا می‌زنند. */
 @theme {
   --animate-shine: shine 1.6s linear infinite;
@@ -138,8 +151,8 @@
   body {
     margin: 0;
     min-height: 100svh;
-    font-size: 16.5px;
-    line-height: 1.8;
+    font-size: 16px;
+    line-height: 1.75;
     letter-spacing: 0;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
@@ -163,7 +176,6 @@
   h1, h2, h3, h4 {
     font-family: var(--type-display);
     font-weight: var(--type-display-weight);
-    line-height: 1.35;
     text-wrap: balance;
   }
 
@@ -185,6 +197,47 @@
 }
 
 @layer utilities {
+  .hero-aura::before {
+    content: "";
+    position: absolute;
+    inset-block-start: -2rem;
+    inset-inline: -1rem;
+    height: 20rem;
+    opacity: 0.6;
+    pointer-events: none;
+    background-image:
+      linear-gradient(to left, oklch(1 0 0 / 5%) 1px, transparent 1px),
+      linear-gradient(to bottom, oklch(1 0 0 / 5%) 1px, transparent 1px);
+    background-size: 2.5rem 2.5rem;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black 20%, transparent 75%);
+  }
+
+  .hero-aura::after {
+    content: "";
+    position: absolute;
+    inset-block-start: -1rem;
+    inset-inline: 0;
+    height: 26rem;
+    pointer-events: none;
+    filter: blur(64px);
+    background:
+      radial-gradient(9rem 9rem at 88% 2rem, color-mix(in oklch, var(--brand) 22%, transparent), transparent 70%),
+      radial-gradient(7rem 7rem at 4% 14rem, color-mix(in oklch, var(--brand) 12%, transparent), transparent 70%);
+  }
+
+  .cta-aura::before {
+    content: "";
+    position: absolute;
+    inset-block-start: -2.5rem;
+    inset-inline-end: -2.5rem;
+    width: 10rem;
+    height: 10rem;
+    border-radius: 9999px;
+    pointer-events: none;
+    background: color-mix(in oklch, var(--brand) 20%, transparent);
+    filter: blur(48px);
+  }
+
   .surface-grid {
     background-image:
       linear-gradient(to left, oklch(1 0 0 / 5%) 1px, transparent 1px),

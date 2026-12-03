@@ -43,8 +43,8 @@ export function DraftReview() {
     <div className="space-y-6">
       <div>
         <p className="text-xs font-medium text-brand">ابزار دوم</p>
-        <h1 className="mt-1 text-2xl sm:text-3xl">پیش‌نویس را با همان قواعد بسنج</h1>
-        <p className="mt-2 max-w-3xl text-sm leading-7 text-muted-foreground">
+        <h1 className="mt-1 text-2xl sm:text-2xl">پیش‌نویس را با همان قواعد بسنج</h1>
+        <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
           ده بخش استاندارد مقاله، از عنوان تا منابع. قواعد خودکار از متن استخراج می‌شوند و موارد داوری فقط با
           قضاوت ثبت‌شده تغییر می‌کنند؛ هیچ بخشی خودبه‌خود تأیید نمی‌شود.
         </p>
@@ -69,7 +69,7 @@ export function DraftReview() {
               rows={16}
               placeholder={"عنوان\n…\nچکیده\n…\nکلیدواژه‌ها\n…\nمقدمه\n…"}
               aria-label="متن پیش‌نویس"
-              className="min-h-80 font-normal leading-8"
+              className="min-h-80 font-normal"
             />
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
               <span className="tabular-nums">
@@ -137,11 +137,11 @@ export function DraftReview() {
                     ].map((item) => (
                       <div key={item.label} className="rounded-field border border-border p-2">
                         <dt className="text-xs text-muted-foreground">{item.label}</dt>
-                        <dd className={cn("mt-1 text-lg font-bold tabular-nums", item.tone)}>{fa(item.value)}</dd>
+                        <dd className={cn("mt-1 text-xl font-bold tabular-nums", item.tone)}>{fa(item.value)}</dd>
                       </div>
                     ))}
                   </dl>
-                  <p className="text-xs leading-6 text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {fa(result.summary.total_checks)} قاعده بررسی شد؛ {fa(pendingManual.length)} مورد نیازمند
                     داوری توست.
                   </p>
@@ -149,7 +149,7 @@ export function DraftReview() {
               ) : (
                 <div className="space-y-3 py-4 text-center">
                   <FileText className="mx-auto size-6 text-muted-foreground" />
-                  <p className="text-xs leading-6 text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     بعد از بررسی، همین‌جا نسبت بخش‌های کامل و قواعد ردشده را می‌بینی.
                   </p>
                 </div>
@@ -175,7 +175,7 @@ export function DraftReview() {
       {result && (
         <div data-testid="draft-results" className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg">قاعده‌ها، بخش به بخش</h2>
+            <h2 className="text-xl">قاعده‌ها، بخش به بخش</h2>
             <Button
               variant="secondary"
               className="min-h-11"
@@ -269,7 +269,7 @@ function CheckRow({
       <div className="flex flex-wrap items-start gap-3">
         <StatusIcon status={verdict} />
         <div className="min-w-0 flex-1">
-          <p className="text-sm leading-6">{check.label}</p>
+          <p className="text-sm">{check.label}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
             <span dir="ltr" className="tabular-nums">
               {check.id}

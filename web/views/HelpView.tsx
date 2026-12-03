@@ -44,8 +44,8 @@ export function HelpView({ onNavigate }: { onNavigate: (route: Route) => void })
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <p className="text-xs font-medium text-brand">راهنمای کوتاه</p>
-          <h1 className="mt-1 text-2xl sm:text-3xl">قاعده‌ها، پیش از اولین کلیک</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">
+          <h1 className="mt-1 text-2xl sm:text-2xl">قاعده‌ها، پیش از اولین کلیک</h1>
+          <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
             این صفحه سه چیز را روشن می‌کند: شاهد معتبر چه شکلی است، حکم چطور ساخته می‌شود و چه چیزی از این
             ابزار انتظار نداریم.
           </p>
@@ -67,7 +67,7 @@ export function HelpView({ onNavigate }: { onNavigate: (route: Route) => void })
               سه اصل
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3 text-xs leading-6 text-muted-foreground">
+          <CardContent className="space-y-3 text-xs text-muted-foreground">
             <p>۱. شاهد، جای ادعا را می‌گیرد.</p>
             <p>۲. نبود شاهد یعنی «در انتظار»، نه «بله».</p>
             <p>۳. خواندن متن کامل، بخشی از اعتبارسنجی است.</p>
@@ -99,7 +99,7 @@ export function HelpView({ onNavigate }: { onNavigate: (route: Route) => void })
               <CardContent className="space-y-2 pt-5">
                 <item.icon className="size-4 text-brand" />
                 <p className="text-sm font-semibold">{item.title}</p>
-                <p className="text-xs leading-6 text-muted-foreground">{item.body}</p>
+                <p className="text-xs text-muted-foreground">{item.body}</p>
               </CardContent>
             </Card>
           ))}
@@ -122,8 +122,8 @@ export function HelpView({ onNavigate }: { onNavigate: (route: Route) => void })
                 </span>
                 <div className="min-w-0">
                   <p className="text-sm font-semibold">{gate.title}</p>
-                  <p className="mt-0.5 text-xs leading-6 text-muted-foreground">{gate.question}</p>
-                  <p className="mt-1 text-xs leading-6 text-muted-foreground/80">{gate.how}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{gate.question}</p>
+                  <p className="mt-1 text-xs text-muted-foreground/80">{gate.how}</p>
                 </div>
               </li>
             ))}
@@ -145,10 +145,10 @@ export function HelpView({ onNavigate }: { onNavigate: (route: Route) => void })
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <p className="text-xs leading-6 text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               سه اکشن، یک نقطه‌ی ورود. بدن فقط JSON و هم‌مبدأ؛ پاسخ همیشه JSON.
             </p>
-            <pre dir="ltr" className="scroll-thin overflow-x-auto rounded-field border border-border bg-secondary/40 p-3 text-left text-xs leading-6">
+            <pre dir="ltr" className="scroll-thin overflow-x-auto rounded-field border border-border bg-secondary/40 p-3 text-left text-xs">
               {CONTRACT}
             </pre>
           </CardContent>
@@ -161,7 +161,7 @@ export function HelpView({ onNavigate }: { onNavigate: (route: Route) => void })
               کلید و حریم خصوصی
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3 text-xs leading-6 text-muted-foreground">
+          <CardContent className="space-y-3 text-xs text-muted-foreground">
             <p>
               کلید فقط در <code dir="ltr">sessionStorage</code> همین نشست می‌ماند و در هدر{" "}
               <code dir="ltr">Authorization</code> فرستاده می‌شود. در نشانی صفحه، گزارش یا خروجی نوشته نمی‌شود.

@@ -28,7 +28,7 @@ export function SidebarItem({ icon: Icon, label, href = "#", active, badge, onCl
         {Icon && <Icon className="size-4 shrink-0" />}
         <span className="truncate">{label}</span>
         {badge !== undefined && (
-          <span className="shrink-0 rounded-full bg-foreground px-1.5 text-xs font-semibold leading-4 text-background">
+          <span className="shrink-0 rounded-full bg-foreground px-1.5 text-xs font-semibold text-background">
             {typeof badge === "number" ? fa(badge) : badge}
           </span>
         )}

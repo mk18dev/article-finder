@@ -84,7 +84,7 @@ export function ToastCard({ toast, onClose, className }: { toast: Omit<Toast, "i
         <Icon className="size-3" />
       </span>
       <div className="min-w-0 flex-1 text-sm">
-        <p className="font-medium leading-5">{toast.title}</p>
+        <p className="font-medium">{toast.title}</p>
         {toast.description && <p className="text-xs text-muted-foreground">{toast.description}</p>}
       </div>
       {toast.action && (
