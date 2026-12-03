@@ -17,7 +17,7 @@ export function EmptyState({ icon: Icon = Inbox, title, description, action, cla
         <Icon className="size-5 text-muted-foreground" />
       </span>
       <p className="mt-1 text-sm font-medium">{title}</p>
-      {description && <p className="max-w-xs text-xs leading-5 text-muted-foreground">{description}</p>}
+      {description && <p className="max-w-xs text-xs text-muted-foreground">{description}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
   );

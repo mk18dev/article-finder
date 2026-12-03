@@ -83,8 +83,8 @@ export function DeckMap() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-medium text-brand">مرجع</p>
-          <h1 className="mt-1 text-2xl sm:text-3xl">نقشه‌ی ۵۳ قدم</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">
+          <h1 className="mt-1 text-2xl sm:text-2xl">نقشه‌ی ۵۳ قدم</h1>
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
             هر قدم با صفحه‌ی خودش و دروازه‌هایی که تغذیه می‌کند. علامت‌گذاری «مرور کردم» فقط برای خودت است و
             جایی فرستاده نمی‌شود.
           </p>
@@ -209,8 +209,8 @@ export function DeckMap() {
                           <span className="text-xs text-muted-foreground/70">• ص {fa(item.page)}</span>
                         )}
                       </span>
-                      <span className="mt-0.5 block text-sm font-medium leading-6">{item.title}</span>
-                      <span className="mt-0.5 block text-xs leading-6 text-muted-foreground">{item.description}</span>
+                      <span className="mt-0.5 block text-sm font-medium">{item.title}</span>
+                      <span className="mt-0.5 block text-xs text-muted-foreground">{item.description}</span>
                       {item.gates.length > 0 && (
                         <span className="mt-2 flex flex-wrap gap-1">
                           {item.gates.map((gate) => (
@@ -264,7 +264,7 @@ export function DeckMap() {
       >
         {selected && (
           <div className="space-y-4 text-sm">
-            <p className="leading-7 text-muted-foreground">{selected.description}</p>
+            <p className="text-muted-foreground">{selected.description}</p>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <BookOpen className="size-3.5" />
               فصل {fa(selected.chapter === 0 ? "پیش‌درآمد" : selected.chapter)}
@@ -286,7 +286,7 @@ export function DeckMap() {
                           </span>{" "}
                           — {gate.title}
                         </p>
-                        <p className="mt-1 text-xs leading-6 text-muted-foreground">{gate.question}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{gate.question}</p>
                       </li>
                     );
                   })}

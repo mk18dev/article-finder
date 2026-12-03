@@ -196,14 +196,14 @@ function ResearchStep() {
           <CardHeader>
             <CardTitle className="text-sm">این جست‌وجو چه می‌کند؟</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3 text-xs leading-6 text-muted-foreground">
+          <CardContent className="space-y-3 text-xs text-muted-foreground">
             <p>در Crossref جست‌وجوی کتاب‌شناختی می‌زند و نشانی دقیق پرس‌وجو و زمان UTC را ذخیره می‌کند.</p>
             <p>نتیجه، «نامزد» است؛ هیچ منبعی تأیید نمی‌شود تا یازده دروازه با شاهد رد شود.</p>
             <p>حداکثر چهار نامزد در هر درخواست؛ همان سقفی که API اجازه می‌دهد.</p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="pt-5 text-xs leading-6 text-muted-foreground">
+          <CardContent className="pt-5 text-xs text-muted-foreground">
             <span className="mb-1 flex items-center gap-2 font-medium text-foreground">
               <BookOpen className="size-4 text-brand" />
               قاعده‌ی روش، قدم ۸
@@ -283,7 +283,7 @@ function DiscoveryStep() {
                 </span>
                 <Badge variant={active ? "brand" : "outline"}>{candidate.type || "نوع نامشخص"}</Badge>
               </div>
-              <h3 className="mt-3 line-clamp-3 text-sm font-semibold leading-7">{candidate.title}</h3>
+              <h3 className="mt-3 line-clamp-3 text-sm font-semibold">{candidate.title}</h3>
               <p className="mt-2 text-xs text-muted-foreground">
                 {candidate.authors.slice(0, 3).join("، ") || "نویسنده نامشخص"}
                 {candidate.authors.length > 3 ? " و همکاران" : ""}
@@ -384,7 +384,7 @@ function GatesStep() {
                 )}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <span className="line-clamp-2 text-xs font-medium leading-6">{item.title}</span>
+                  <span className="line-clamp-2 text-xs font-medium">{item.title}</span>
                   <Ring value={done} max={11} size={40} stroke={5} tone={done === 11 ? "success" : "brand"}>
                     <span className="text-xs font-bold tabular-nums">{fa(done)}</span>
                   </Ring>
@@ -422,7 +422,7 @@ function GatesStep() {
                       <Ring value={result.verified_steps} max={result.total_steps || 11} size={56} stroke={6} tone={result.verdict === "approved" ? "success" : "brand"}>
                         <span className="text-xs font-bold tabular-nums">{fa(result.verified_steps)}/{fa(result.total_steps || 11)}</span>
                       </Ring>
-                      <div className="min-w-0 flex-1 text-xs leading-6 text-muted-foreground">
+                      <div className="min-w-0 flex-1 text-xs text-muted-foreground">
                         <p>
                           رتبه‌ی محاسبه‌شده: <b className="text-foreground">{result.article.tier ? String(result.article.tier) : "—"}</b>
                           {String(result.article.tier_reason ?? "") && ` — ${String(result.article.tier_reason)}`}
@@ -454,17 +454,17 @@ function GatesStep() {
                             <span className="text-sm font-medium">{gate.title}</span>
                             <StatusPill status={status as boolean | null | "unknown"} />
                           </span>
-                          <span className="mt-1 block text-xs leading-6 text-muted-foreground">{gate.question}</span>
+                          <span className="mt-1 block text-xs text-muted-foreground">{gate.question}</span>
                         </span>
                         <span className="text-xs text-muted-foreground">{isOpen ? "بستن" : "شاهد"}</span>
                       </button>
 
                       {isOpen && (
                         <div className="overlay-in space-y-5 border-t border-border p-4">
-                          <p className="text-xs leading-6 text-muted-foreground">{gate.how}</p>
+                          <p className="text-xs text-muted-foreground">{gate.how}</p>
                           {notes[gate.key] && <Alert variant="warning" title={`دلیل وضعیت ${gate.key}`}>{notes[gate.key]}</Alert>}
                           {shot?.evidence?.[gate.key] && (
-                            <pre className="overflow-x-auto rounded-field border border-border bg-secondary/40 p-3 text-left text-xs leading-6 text-muted-foreground" dir="ltr">
+                            <pre className="overflow-x-auto rounded-field border border-border bg-secondary/40 p-3 text-left text-xs text-muted-foreground" dir="ltr">
                               {String(evidence[gate.key])}
                             </pre>
                           )}
@@ -505,7 +505,7 @@ function GatesStep() {
       {verification?.s6_checklist_markdown && (
         <details className="rounded-surface border border-border bg-card p-4">
           <summary className="cursor-pointer text-sm font-medium">چک‌لیست S6 برای بررسی دستی</summary>
-          <pre className="mt-3 overflow-x-auto text-left text-xs leading-6 text-muted-foreground" dir="ltr">
+          <pre className="mt-3 overflow-x-auto text-left text-xs text-muted-foreground" dir="ltr">
             {verification.s6_checklist_markdown}
           </pre>
         </details>
@@ -566,17 +566,17 @@ function ResultsStep() {
       <div className="grid gap-4 sm:grid-cols-4">
         <Card className="p-5">
           <p className="text-xs text-muted-foreground">تأییدشده</p>
-          <p className="mt-2 text-3xl font-bold tabular-nums text-success"><Counter value={approved} /></p>
+          <p className="mt-2 text-2xl font-bold tabular-nums text-success"><Counter value={approved} /></p>
           <p className="mt-1 text-xs text-muted-foreground">از {fa(total)} منبع</p>
         </Card>
         <Card className="p-5">
           <p className="text-xs text-muted-foreground">در انتظار</p>
-          <p className="mt-2 text-3xl font-bold tabular-nums text-warning"><Counter value={pending} /></p>
+          <p className="mt-2 text-2xl font-bold tabular-nums text-warning"><Counter value={pending} /></p>
           <p className="mt-1 text-xs text-muted-foreground">شاهد ناقص</p>
         </Card>
         <Card className="p-5">
           <p className="text-xs text-muted-foreground">ردشده</p>
-          <p className="mt-2 text-3xl font-bold tabular-nums text-destructive"><Counter value={rejected} /></p>
+          <p className="mt-2 text-2xl font-bold tabular-nums text-destructive"><Counter value={rejected} /></p>
           <p className="mt-1 text-xs text-muted-foreground">ناسازگار با قاعده</p>
         </Card>
         <Card className="flex items-center justify-center p-5">

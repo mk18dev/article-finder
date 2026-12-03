@@ -84,22 +84,19 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
 
   return (
     <div className="space-y-16 sm:space-y-20">
-      <section className="relative">
-        <div className="surface-grid pointer-events-none absolute -inset-x-4 -top-8 h-80 opacity-60 sm:-inset-x-6" aria-hidden="true" />
-        <div aria-hidden="true" className="float-slow pointer-events-none absolute -top-4 end-8 size-40 rounded-full bg-brand/10 blur-3xl" />
-        <div aria-hidden="true" className="float-slower pointer-events-none absolute top-44 start-2 size-32 rounded-full bg-brand/5 blur-3xl" />
+      <section className="hero-aura relative">
         <div className="relative grid items-center gap-10 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <p className="reveal inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/10 px-3 py-1 text-xs text-brand">
               <Sparkles className="size-3.5" />
               نسخه‌ی {fa("1.1")} — داشبورد اعتبارسنجی منابع
             </p>
-            <h1 className="reveal reveal-2 mt-5 text-3xl leading-tight sm:text-4xl lg:text-5xl">
+            <h1 className="reveal reveal-2 mt-5 text-2xl sm:text-5xl">
               منبع را پیش از خواندن،
               <br />
               <span className="text-gradient-warm">با شاهد بسنج.</span>
             </h1>
-            <p className="reveal reveal-3 mt-5 max-w-xl text-sm leading-8 text-muted-foreground sm:text-base">
+            <p className="reveal reveal-3 mt-5 max-w-xl text-sm text-muted-foreground sm:text-base">
               مقاله‌یاب همین روند را اجرا می‌کند: جست‌وجوی واقعی، یازده دروازه‌ی شاهددار و حکمی که
               فقط سرور می‌دهد. هیچ تیک نمایشی و هیچ «تأیید ساختگی» در کار نیست.
             </p>
@@ -143,12 +140,12 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
               <CardContent className="space-y-4">
                 <div className="flex items-center gap-4 rounded-field border border-border bg-secondary/40 p-4">
                   <Ring value={0} max={GATES.length} size={78} stroke={7} tone="brand">
-                    <span className="text-lg font-bold tabular-nums">
+                    <span className="text-xl font-bold tabular-nums">
                       {fa(0)}
                       <span className="text-xs font-normal text-muted-foreground">/{fa(GATES.length)}</span>
                     </span>
                   </Ring>
-                  <div className="min-w-0 text-xs leading-6 text-muted-foreground">
+                  <div className="min-w-0 text-xs text-muted-foreground">
                     <p className="text-sm font-medium text-foreground">هیچ دروازه‌ای هنوز سبز نیست</p>
                     <p>شاهد ثبت کن، بعد اعتبارسنجی را اجرا کن. وضعیت را سرور تعیین می‌کند.</p>
                   </div>
@@ -169,7 +166,7 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
                   <CheckCircle2 className="size-3.5 text-success" />
                   هر یازده دروازه = پروندهٔ شواهد کامل
                 </p>
-                <p className="text-xs leading-6 text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   سبز یعنی شاهدِ لازم ثبت شده است؛ نه اینکه سامانه آن را مستقل راستی‌آزمایی کرده باشد.
                 </p>
               </CardContent>
@@ -203,7 +200,7 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
                     <span className="text-xs tabular-nums text-muted-foreground">{fa(index + 1)} از {fa(FLOW.length)}</span>
                   </div>
                   <p className="text-sm font-semibold">{item.title}</p>
-                  <p className="text-xs leading-6 text-muted-foreground">{item.description}</p>
+                  <p className="text-xs text-muted-foreground">{item.description}</p>
                 </CardContent>
               </Card>
             </li>
@@ -236,7 +233,7 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
                   </span>
                   <div className="min-w-0">
                     <p className="text-sm font-semibold">{gate.title}</p>
-                    <p className="mt-1 text-xs leading-6 text-muted-foreground">{gate.question}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{gate.question}</p>
                     <p className="mt-2 text-xs text-muted-foreground">
                       گام‌های {fa(gate.deckSteps[0])} تا {fa(gate.deckSteps[gate.deckSteps.length - 1])}
                     </p>
@@ -300,13 +297,13 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
           <CardContent className="space-y-4">
             <div className="flex items-center gap-3 rounded-field border border-border bg-secondary/40 p-3">
               <BookOpenText className="size-5 text-brand" />
-              <p className="text-xs leading-6 text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 فایل را از دستگاه خودت باز کن؛ پیش‌نمایش در مرورگر می‌ماند و جایی آپلود نمی‌شود.
               </p>
             </div>
             <div className="flex items-center gap-3 rounded-field border border-border bg-secondary/40 p-3">
               <Gauge className="size-5 text-brand" />
-              <p className="text-xs leading-6 text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 برای مقاله‌ی DOI‌دار، وضعیت دسترسی آزاد و پیوندهای رسمی را هم نشان می‌دهد.
               </p>
             </div>
@@ -328,12 +325,11 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
         <Accordion items={FAQ} multiple defaultOpen={["why-pending"]} />
       </section>
 
-      <section className="relative overflow-hidden rounded-surface border border-brand/25 bg-brand/5 p-6 sm:p-8">
-        <div className="absolute -end-10 -top-10 size-40 rounded-full bg-brand/10 blur-2xl" aria-hidden="true" />
+      <section className="cta-aura relative overflow-hidden rounded-surface border border-brand/25 bg-brand/5 p-6 sm:p-8">
         <div className="relative flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
           <div className="max-w-xl">
             <h2 className="text-xl sm:text-2xl">آماده‌ای اولین منبع را بسنجی؟</h2>
-            <p className="mt-2 text-sm leading-7 text-muted-foreground">
+            <p className="mt-2 text-sm text-muted-foreground">
               یک موضوع دقیق بنویس، حداکثر چهار نامزد انتخاب کن و شاهدها را قدم‌به‌قدم ثبت کن.
             </p>
           </div>
