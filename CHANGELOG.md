@@ -4,6 +4,29 @@ All notable changes to this skill and web app. Format: [Keep a Changelog](https:
 
 ## [Unreleased]
 
+### Dashboard identity, sharing and SEO
+
+- Replaced every `lucide-react` import with a 49-glyph set drawn for this dashboard in the draw-icons style (16-unit canvas, 1.5 stroke, round caps, one 16% body plate) and removed the dependency; the rules live in `web/ICONS.md`.
+- The favicon is now the same drawn lens mark on the graphite ground; the previous file was an unrelated template logo.
+- Added Open Graph and Twitter metadata, a canonical URL, `robots.txt`, `sitemap.xml`, a 1200×630 `og.png`, and a static home shell so crawlers and link previews see the product before the SPA boots.
+- The home description no longer promises full-text retrieval: the web app discovers, verifies and checks drafts; PDF handling stays a client-side reader, and full-text retrieval remains CLI-only.
+- The verification UI now says explicitly that a green gate means recorded evidence, not that the system independently verified the evidence or the reviewer's S1/S2/S10 judgement.
+
+### API and production correctness
+
+- The deployed CSP now permits inline style attributes, so progress widths, stagger delays and the tab pill apply on Vercel; `script-src` stays `'self'`. Tests pin both `scripts/serve.py` and `vercel.json`.
+- Public mode enforces 20 POSTs per minute per client IP per Python instance and returns 429 with `Retry-After`; the docs no longer claim a distributed limiter that the repository did not contain.
+- Draft language moved from a mutable `check_draft.LANG` global to a `ContextVar`, so `run_draft_check` no longer needs a lock to localize results.
+- `README`, `CHANGELOG`, the CI default production URL and the deployed alias all point at `https://articlefinder-app.vercel.app`.
+
+### Maintainability
+
+- Split `verify_source.py` (1,071 lines) into metadata/gate code plus `scripts/verdict.py` (305 lines); `decide()` now delegates to focused helpers for the step matrix, evidence rows, pending notes and integrity flags while `verify_source.decide()` keeps the old entry point.
+
+### Quality gates
+
+- The suite contains 526 tests on Python 3.10–3.13 and reports 81% branch coverage locally with `coverage==7.13.1`; CI enforces 80%. Static quality/security, Chromium/Firefox/WebKit browser checks and skill-package checks remain part of the gate. Production smoke stays a separately authorized dispatch.
+
 ### Accessibility and public-demo hardening
 
 - Modal dialogs trap Tab, focus their `[data-autofocus]` control, hide the background app with `inert`, restore focus on close, and use a 44px close target.
@@ -23,7 +46,7 @@ All notable changes to this skill and web app. Format: [Keep a Changelog](https:
 - Added unit and HTTP integration tests for discovery validation, malformed/duplicate records, upstream failures and evidence provenance.
 - Removed unused Railway deployment configuration and platform-specific instructions; retained the hosting-neutral HTTP server and Vercel adapter.
 - Added a separate manual production smoke workflow for static assets, health, Crossref discovery, source verification and draft checking. It is intentionally gated until the matching v1.1.0 production deployment is authorized.
-- v1.1.0 has not been deployed to production in this release cycle; the existing Vercel deployment is not evidence that this source revision is live.
+- At release time, v1.1.0 had not been deployed to production in that release cycle; the deployment status is tracked under Unreleased rather than inferred from the source revision.
 
 ### Tier verification and evidence integrity
 
@@ -58,7 +81,7 @@ All notable changes to this skill and web app. Format: [Keep a Changelog](https:
 
 ### Quality gates
 
-- Full CI run [45169419253](https://github.com/mk18dev/article-finder/actions/runs/45169419253) on commit `91a6f177cce75f6c97276395033808e8f290ba21` completed successfully: 478 tests on Python 3.10–3.13, 79% branch coverage, static quality/security, Chromium/Firefox/WebKit browser smoke, and skill-package build/content checks. Production smoke was intentionally skipped because it is a separately authorized release gate; this run does not claim a production deployment.
+- The quality gate runs the suite on Python 3.10–3.13 with branch coverage enforced at 80%, static quality/security, Chromium/Firefox/WebKit browser smoke, and skill-package build/content checks. An earlier run recorded 478 tests and 79% coverage before the suite grew; the current suite is 526 tests at 81%, as recorded under Unreleased. Production smoke is a separately authorized gate and this release cycle did not promote a Vercel deployment by itself.
 - Expanded regression/acceptance coverage across citation identity, IEEE numbering, PRISMA provenance and duplicate traceability, synthesis evidence, and all 76 draft rules; added `references/phase3-5-test-matrix.md` to map the acceptance gates.
 - Added Ruff lint, Bandit security scanning and pip-audit for pinned runtime/browser/quality dependencies.
 - Added a Playwright browser smoke job for RTL rendering, mode switching and 320px/390px mobile plus desktop overflow checks.

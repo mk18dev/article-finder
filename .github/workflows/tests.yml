@@ -18,7 +18,7 @@ on:
       base_url:
         description: Production deployment URL
         required: false
-        default: https://article-finder-peach.vercel.app
+        default: https://articlefinder-app.vercel.app
         type: string
 
 permissions:

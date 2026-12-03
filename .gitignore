@@ -18,6 +18,9 @@ results.local.json
 manual.local.json
 s6-checklist.local.md
 pdf-report.local.md
+.coverage
+coverage.xml
+htmlcov/
 
 # editors and OS
 .vscode/

@@ -98,7 +98,7 @@ export function TabsList({
       className={cn(
         "relative isolate",
         ctx.variant === "segmented"
-          ? "inline-flex rounded-[calc(var(--shape-control)+2px)] border-line border-border bg-muted p-0.5"
+          ? "inline-flex rounded-full border-line border-border bg-muted p-0.5"
           : "flex gap-1 border-b border-border",
         className,
       )}

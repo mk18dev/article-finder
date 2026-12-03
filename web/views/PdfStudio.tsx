@@ -219,14 +219,14 @@ export function PdfStudio() {
 
             {doc && (
               <div className="space-y-4">
-                <div ref={frameRef} className="scroll-thin max-h-[70svh] overflow-auto rounded-field border border-border bg-secondary/30 p-3">
+                <div ref={frameRef} className="scroll-thin pdf-frame overflow-auto rounded-field border border-border bg-secondary/30 p-3">
                   <div className="relative mx-auto w-fit min-h-72">
                     {!rendered && (
                       <div className="absolute inset-0 flex items-center justify-center">
                         <Loader2 className="size-5 animate-spin text-muted-foreground" />
                       </div>
                     )}
-                    <canvas ref={canvasRef} className="rounded-[2px] bg-white shadow-overlay" aria-label={`صفحه ${fa(page)}`} />
+                    <canvas ref={canvasRef} className="rounded-sm bg-white shadow-overlay" aria-label={`صفحه ${fa(page)}`} />
                   </div>
                 </div>
 

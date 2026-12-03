@@ -39,7 +39,7 @@ export function Stepper({ steps, current, orientation = "horizontal", className 
         if (!horizontal) {
           return (
             <li key={i} className="relative flex items-start gap-3" aria-current={active ? "step" : undefined}>
-              {!last && <span className={cn("absolute start-3.5 top-8 h-[calc(100%-0.5rem)] w-px", done ? "bg-primary" : "bg-border")} />}
+              {!last && <span className={cn("absolute start-3.5 top-8 bottom-0 w-px", done ? "bg-primary" : "bg-border")} />}
               {circle}
               {text}
             </li>
