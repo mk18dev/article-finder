@@ -32,7 +32,7 @@ export function Stepper({ steps, current, orientation = "horizontal", className 
         );
         const text = (
           <div>
-            <p className={cn("text-sm leading-5", active ? "font-semibold" : done ? "" : "text-muted-foreground")}>{s.label}</p>
+            <p className={cn("text-sm", active ? "font-semibold" : done ? "" : "text-muted-foreground")}>{s.label}</p>
             {s.description && <p className="text-xs text-muted-foreground">{s.description}</p>}
           </div>
         );

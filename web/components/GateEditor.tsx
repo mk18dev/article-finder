@@ -61,7 +61,7 @@ function readingKeys(draft: SourceDraft): { key: string; label: string }[] {
 }
 
 function TypeNote({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-field border border-border bg-secondary/50 p-3 text-xs leading-6 text-muted-foreground">{children}</p>;
+  return <p className="rounded-field border border-border bg-secondary/50 p-3 text-xs text-muted-foreground">{children}</p>;
 }
 
 export function GateEditor({

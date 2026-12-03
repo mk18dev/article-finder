@@ -125,10 +125,10 @@ function SiteHeader({ route, onNavigate }: { route: Route; onNavigate: (route: R
             <span className="pulse-ring absolute inset-0 rounded-field border border-brand" aria-hidden="true" />
           </span>
           <span className="min-w-0">
-            <span className="wordmark block whitespace-nowrap text-lg leading-6 sm:text-xl" dir="ltr" lang="en">
+            <span className="wordmark block whitespace-nowrap text-xl sm:text-xl" dir="ltr" lang="en">
               Article <span className="text-brand">Finder</span>
             </span>
-            <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">کارگاه پژوهش شواهد‌محور</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">کارگاه پژوهش شواهد‌محور</span>
           </span>
         </a>
 
@@ -208,7 +208,7 @@ function SiteFooter({ onNavigate }: { onNavigate: (route: Route) => void }) {
               <span className="wordmark" dir="ltr" lang="en">Article Finder</span>
               <span className="font-normal text-muted-foreground">— ابزار صداقت پژوهشی</span>
             </p>
-            <p className="mt-2 text-xs leading-6 text-muted-foreground">
+            <p className="mt-2 text-xs text-muted-foreground">
               این ابزار به‌جای «تأیید کردن»، شاهد می‌خواهد. هر وضعیتی که می‌بینی از فراداده و قاعده‌های همین
               مخزن می‌آید؛ نه از ادعای این صفحه.
             </p>
@@ -316,7 +316,7 @@ function OpenApiKeyDialog() {
             </div>
           </div>
         )}
-        <p className="text-xs leading-6 text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           کلید هیچ‌وقت در نشانی صفحه، گزارش یا فایل خروجی نوشته نمی‌شود؛ فقط در هدر{" "}
           <code dir="ltr" className="rounded bg-secondary px-1">
             Authorization

@@ -57,9 +57,9 @@ export function Ring({
           strokeDashoffset={circumference * (1 - shown)}
         />
       </svg>
-      <span className="absolute inset-0 flex flex-col items-center justify-center text-center leading-none">
+      <span className="absolute inset-0 flex flex-col items-center justify-center text-center">
         {children ?? (
-          <span className="text-lg font-bold tabular-nums">
+          <span className="text-xl font-bold tabular-nums">
             {fa(Math.round(ratio * 100))}
             <span className="text-xs font-normal text-muted-foreground">٪</span>
           </span>
