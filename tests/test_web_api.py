@@ -418,5 +418,56 @@ class RequestBoundaryTests(unittest.TestCase):
         slots.release.assert_called_once_with()
 
 
+class PublicRateLimitTests(unittest.TestCase):
+    def test_limiter_allows_up_to_the_ceiling_then_blocks(self):
+        limiter = api.PostRateLimiter(limit=2, window=60)
+        self.assertEqual(limiter.allow("ip", now=0.0), (True, 0.0))
+        self.assertEqual(limiter.allow("ip", now=1.0), (True, 0.0))
+        allowed, retry_after = limiter.allow("ip", now=2.0)
+        self.assertFalse(allowed)
+        self.assertAlmostEqual(retry_after, 58.0)
+
+    def test_limiter_window_slides_and_isolates_clients(self):
+        limiter = api.PostRateLimiter(limit=1, window=10)
+        self.assertTrue(limiter.allow("a", now=0.0)[0])
+        self.assertFalse(limiter.allow("a", now=5.0)[0])
+        self.assertTrue(limiter.allow("b", now=5.0)[0])
+        self.assertTrue(limiter.allow("a", now=11.0)[0])
+
+    def test_client_key_prefers_the_forwarded_hop(self):
+        request = object.__new__(api.handler)
+        request.headers = {"X-Forwarded-For": "203.0.113.9, 10.0.0.1"}
+        request.client_address = ("127.0.0.1", 1234)
+        self.assertEqual(request._client_key(), "203.0.113.9")
+        request.headers = {}
+        self.assertEqual(request._client_key(), "127.0.0.1")
+
+    def test_public_mode_sends_429_with_retry_after(self):
+        request = object.__new__(api.handler)
+        request.headers = {}
+        request.client_address = ("203.0.113.9", 1234)
+        request._auth_mode = Mock(return_value="public")
+        request._send = Mock()
+        limiter = Mock()
+        limiter.allow.return_value = (False, 12.2)
+        with patch.object(api, "_RATE_LIMITER", limiter):
+            self.assertTrue(request._rate_limit_public_post())
+        status, payload = request._send.call_args.args
+        self.assertEqual(status, 429)
+        self.assertIn("سقف", payload["error"])
+        self.assertEqual(request._send.call_args.kwargs["headers"]["Retry-After"], "13")
+
+    def test_keyed_mode_bypasses_the_public_limiter(self):
+        request = object.__new__(api.handler)
+        request.headers = {}
+        request._auth_mode = Mock(return_value="key_required")
+        request._send = Mock()
+        limiter = Mock()
+        with patch.object(api, "_RATE_LIMITER", limiter):
+            self.assertFalse(request._rate_limit_public_post())
+        limiter.allow.assert_not_called()
+        request._send.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

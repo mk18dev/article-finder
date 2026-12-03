@@ -14,6 +14,15 @@ from unittest.mock import patch
 from scripts.serve import ArticleFinderHandler, RequestTimeoutHTTPServer, bind_host
 from scripts.web_api import handler as VercelAPIHandler
 from scripts import http_util
+from scripts import web_api
+
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _fresh_public_rate_limit(monkeypatch):
+    """Each HTTP test starts with an empty per-IP quota."""
+    monkeypatch.setattr(web_api, "_RATE_LIMITER", web_api.PostRateLimiter())
 
 
 class ArticleFinderHTTPServerTests(unittest.TestCase):
