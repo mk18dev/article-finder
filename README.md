@@ -193,7 +193,7 @@ in-browser PDF studio. Systematic/scoping review, citation identity audit and
 full-text retrieval remain CLI-only.
 
 - `GET /` serves the built dashboard from `web/dist`.
-- `GET /api` reports API health and supported actions.
+- `GET /api` reports API health, supported actions and the active public POST limit.
 - `POST /api` accepts `discover_sources`, `verify_sources`, or `check_draft`
   and returns structured JSON plus Markdown.
 - `discover_sources` performs a real Crossref bibliographic search and records

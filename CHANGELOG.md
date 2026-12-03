@@ -15,7 +15,7 @@ All notable changes to this skill and web app. Format: [Keep a Changelog](https:
 ### API and production correctness
 
 - The deployed CSP now permits inline style attributes, so progress widths, stagger delays and the tab pill apply on Vercel; `script-src` stays `'self'`. Tests pin both `scripts/serve.py` and `vercel.json`.
-- Public mode enforces 20 POSTs per minute per client IP per Python instance and returns 429 with `Retry-After`; the docs no longer claim a distributed limiter that the repository did not contain.
+- Public mode enforces 20 POSTs per minute per client IP per Python instance and returns 429 with `Retry-After`; `GET /api` reports the active ceiling under `rate_limit`, and the docs no longer claim a distributed limiter that the repository did not contain.
 - Draft language moved from a mutable `check_draft.LANG` global to a `ContextVar`, so `run_draft_check` no longer needs a lock to localize results.
 - `README`, `CHANGELOG`, the CI default production URL and the deployed alias all point at `https://articlefinder-app.vercel.app`.
 
