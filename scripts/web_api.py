@@ -11,11 +11,13 @@ import os
 import re
 import ssl
 import sys
+import time
 import urllib.error
 import urllib.parse
+from collections import deque
 from http.server import BaseHTTPRequestHandler
 from datetime import datetime, timezone
-from threading import BoundedSemaphore, RLock
+from threading import BoundedSemaphore, Lock
 from pathlib import Path
 from typing import Any
 
@@ -38,11 +40,58 @@ if os.environ.get("VERCEL") == "1":
     http_util.TIMEOUT = int(os.environ.get("ARTICLE_FINDER_HTTP_TIMEOUT", "8"))
     http_util.RETRIES = int(os.environ.get("ARTICLE_FINDER_HTTP_RETRIES", "1"))
 
-_DRAFT_LOCK = RLock()
 MAX_CONCURRENT_REQUESTS = 4
 # Per-process resource guard only; it is deliberately not represented as a
 # distributed caller rate limit across serverless instances.
 _REQUEST_SLOTS = BoundedSemaphore(MAX_CONCURRENT_REQUESTS)
+
+
+def _public_post_limit() -> int:
+    try:
+        value = int(os.environ.get("ARTICLE_FINDER_RATE_LIMIT_POSTS", "20"))
+    except ValueError:
+        value = 20
+    return max(1, min(value, 1000))
+
+
+class PostRateLimiter:
+    """Per-instance ceiling for the public demo.
+
+    Serverless instances do not share memory, so this is a ceiling per process,
+    not a global quota. The Vercel firewall can add a global layer on top.
+    """
+
+    def __init__(self, limit: int | None = None, window: float = 60.0) -> None:
+        self.limit = max(1, limit if limit is not None else _public_post_limit())
+        self.window = window
+        self._events: dict[str, deque[float]] = {}
+        self._lock = Lock()
+
+    def allow(self, key: str, now: float | None = None) -> tuple[bool, float]:
+        """Return (allowed, retry_after_seconds) for one client key."""
+        moment = time.monotonic() if now is None else now
+        cutoff = moment - self.window
+        with self._lock:
+            events = self._events.setdefault(key, deque())
+            while events and events[0] <= cutoff:
+                events.popleft()
+            if len(events) >= self.limit:
+                return False, max(0.0, events[0] + self.window - moment)
+            events.append(moment)
+            if len(self._events) > 2048:
+                for stale in [name for name, queue in self._events.items() if not queue]:
+                    del self._events[stale]
+            if len(self._events) > 4096:
+                overflow = len(self._events) - 2048
+                oldest = sorted(
+                    self._events.items(), key=lambda item: item[1][-1] if item[1] else 0.0
+                )
+                for name, _ in oldest[:overflow]:
+                    self._events.pop(name, None)
+            return True, 0.0
+
+
+_RATE_LIMITER = PostRateLimiter()
 
 APP_VERSION = "1.1.0"
 MAX_BODY_BYTES = 512 * 1024
@@ -485,11 +534,10 @@ def run_draft_check(payload: Any) -> dict[str, Any]:
     language = _language(payload)
     manual = validate_manual(payload.get("manual"))
 
-    with _DRAFT_LOCK:
-        check_draft.LANG = language
-        sections = check_draft.parse(draft)
-        rows = check_draft.evaluate(sections, manual)
-        table_markdown = check_draft.render(rows, language)
+    check_draft.LANG.set(language)
+    sections = check_draft.parse(draft)
+    rows = check_draft.evaluate(sections, manual)
+    table_markdown = check_draft.render(rows, language)
     section_results: list[dict[str, Any]] = []
     for section in check_draft.SECTIONS:
         items = [row for row in rows if row[1] == section]
@@ -598,7 +646,7 @@ class handler(BaseHTTPRequestHandler):
             supplied[len(prefix):], required
         )
 
-    def _send(self, status: int, payload: Any) -> None:
+    def _send(self, status: int, payload: Any, headers: dict[str, str] | None = None) -> None:
         body = _json_bytes(payload)
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -606,8 +654,38 @@ class handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store, max-age=0")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
         self.end_headers()
         self.wfile.write(body)
+
+    def _client_key(self) -> str:
+        forwarded = self.headers.get("X-Forwarded-For", "")
+        if forwarded:
+            candidate = forwarded.split(",", 1)[0].strip()
+            if candidate:
+                return candidate[:64]
+        client = getattr(self, "client_address", None)
+        if client:
+            return str(client[0])[:64]
+        return "unknown"
+
+    def _rate_limit_public_post(self) -> bool:
+        """Send 429 and return True when the public demo quota is exhausted."""
+        if self._auth_mode() != "public":
+            return False
+        allowed, retry_after = _RATE_LIMITER.allow(self._client_key())
+        if allowed:
+            return False
+        self._send(
+            429,
+            {
+                "ok": False,
+                "error": "سقف درخواست عمومی این نمونه پر شده است؛ یک دقیقه بعد دوباره تلاش کن.",
+            },
+            headers={"Retry-After": str(max(1, int(retry_after) + 1))},
+        )
+        return True
 
     def do_GET(self) -> None:
         if self.path.split("?", 1)[0].rstrip("/") not in {"", "/", "/index", "/index.py", "/api", "/api/health", "/api/index", "/api/index.py"}:
@@ -670,6 +748,8 @@ class handler(BaseHTTPRequestHandler):
             return
         if not self._authorized():
             self._send(401, {"ok": False, "error": "کلید دسترسی معتبر نیست."})
+            return
+        if self._rate_limit_public_post():
             return
         content_type = self.headers.get("Content-Type", "")
         media_type = content_type.split(";", 1)[0].strip().lower()

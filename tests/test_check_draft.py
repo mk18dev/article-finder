@@ -15,7 +15,7 @@ import check_draft as cd
 
 
 def run(draft: str, lang: str = "en", manual: dict | None = None) -> list[tuple]:
-    cd.LANG = lang
+    cd.LANG.set(lang)
     sections = cd.parse(draft)
     return cd.evaluate(sections, manual or {})
 
@@ -28,7 +28,7 @@ def rule(draft: str, rule_id: str, lang: str = "en", manual: dict | None = None)
 
 
 def table(draft: str, lang: str = "en", manual: dict | None = None) -> str:
-    cd.LANG = lang
+    cd.LANG.set(lang)
     return cd.render(run(draft, lang, manual), lang)
 
 
@@ -232,7 +232,7 @@ class StepMapTests(unittest.TestCase):
             self.assertIn((step, page), cd.SECTION_STEPS[section])
 
     def test_persian_step_cell_has_no_latin(self) -> None:
-        cd.LANG = "fa"
+        cd.LANG.set("fa")
         for rule_id in cd.RULE_STEP:
             self.assertIsNone(re.search(r"[A-Za-z]", cd.step_cell(rule_id)))
 
