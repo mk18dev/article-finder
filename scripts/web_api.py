@@ -711,6 +711,10 @@ class handler(BaseHTTPRequestHandler):
             ],
             "auth_mode": self._auth_mode(),
             "auth_configured": bool(os.environ.get("ARTICLE_FINDER_API_KEY")),
+            "rate_limit": {
+                "scope": "per-instance",
+                "public_posts_per_minute": _RATE_LIMITER.limit,
+            },
         })
 
     def do_OPTIONS(self) -> None:
