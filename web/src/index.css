@@ -315,6 +315,15 @@
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
+
+  .toast-stack {
+    width: min(360px, calc(100vw - 2rem));
+    z-index: 60;
+  }
+
+  .pdf-frame {
+    max-height: 70svh;
+  }
 }
 
 @keyframes sheen {

@@ -28,7 +28,7 @@ export function SidebarItem({ icon: Icon, label, href = "#", active, badge, onCl
         {Icon && <Icon className="size-4 shrink-0" />}
         <span className="truncate">{label}</span>
         {badge !== undefined && (
-          <span className="shrink-0 rounded-full bg-foreground px-1.5 text-[10px] font-semibold leading-4 text-background">
+          <span className="shrink-0 rounded-full bg-foreground px-1.5 text-xs font-semibold leading-4 text-background">
             {typeof badge === "number" ? fa(badge) : badge}
           </span>
         )}
@@ -45,7 +45,7 @@ export function SidebarGroup({ title, collapsible, defaultOpen = true, children 
         <button
           type="button"
           onClick={() => collapsible && setOpen((o) => !o)}
-          className={cn("flex w-full items-center justify-between px-2.5 pb-1 pt-3 text-[11px] font-medium text-muted-foreground", collapsible && "cursor-pointer hover:text-foreground")}
+          className={cn("flex w-full items-center justify-between px-2.5 pb-1 pt-3 text-xs font-medium text-muted-foreground", collapsible && "cursor-pointer hover:text-foreground")}
         >
           {title}
           {collapsible && <ChevronDown className={cn("size-3 transition-transform", !open && "rotate-90")} />}

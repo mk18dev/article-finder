@@ -559,6 +559,10 @@ function ResultsStep() {
         }
       />
 
+      <Alert data-testid="evidence-boundary" variant="info" title="✅ یعنی شاهد ثبت شده، نه تأیید سامانه">
+        سبز شدن دروازه فقط می‌گوید شاهدِ لازم ثبت شده است. درستی شاهد و قضاوت‌های S1، S2 و S10 با پژوهشگر است.
+      </Alert>
+
       <div className="grid gap-4 sm:grid-cols-4">
         <Card className="p-5">
           <p className="text-xs text-muted-foreground">تأییدشده</p>

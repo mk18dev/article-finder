@@ -161,7 +161,7 @@ requirements-browser.txt pinned Playwright browser-test dependency
 requirements-quality.txt pinned Ruff, Bandit and pip-audit tools
 skills/               nine specialized research and engineering playbooks
 references/           the rule set, gates, rubric, reading rules, verification map
-scripts/              search_databases · verify_source · verify_citations · citation_crosswalk · prisma_review · synthesize_literature · render_table · fetch_pdf · check_draft · check_ids · web_api · http_util
+scripts/              search_databases · verify_source · verdict · verify_citations · citation_crosswalk · prisma_review · synthesize_literature · render_table · fetch_pdf · check_draft · check_ids · web_api · http_util
 tests/                regression tests for every script and package
 examples/             fixtures whose real output the docs show
 web/                  React + Vite dashboard (components, lib, views, dist)
@@ -202,7 +202,8 @@ full-text retrieval remain CLI-only.
 - `verify_sources` accepts the bounded per-gate evidence records the dashboard
   collects (`judgements`, `blacklist_checks`, `indexing_evidence`, type-specific
   evidence and tier fields); the server revalidates every field and
-  `verify_source.decide()` still decides the verdict.
+  `verify_source.decide()` still decides the verdict; the report-shaping half now
+  lives in `scripts/verdict.py` so metadata retrieval and gate rules stay legible.
 - `scripts/web_api.py` contains the bounded API and delegates to the existing
   verification/checking modules.
 - `scripts/serve.py` is a standard-library HTTP server for local use and
@@ -220,7 +221,13 @@ and a draft of at most 180,000 characters. Cross-origin browser POSTs and CORS p
 CORS access is granted. POSTs are JSON-only and limited to 512 KiB. Malformed
 JSON/shape errors return 400, semantic payload validation returns 422,
 authentication failures return 401, oversized bodies return 413, and unsupported
-media types return 415. The application itself does not emit 429 because no shared/distributed rate limiter is configured; a process-local counter would not be a reliable Vercel-wide security control, so the public demo instead uses a Vercel firewall rate limit of 20 POSTs per minute per client IP, which returns 429 before the function runs. Each Python process also caps simultaneous POST processing at four requests and rejects excess work with HTTP 503; this is a local resource guard, not a cross-instance quota or distributed rate limit. Missing or unverified research evidence remains pending; the service
+media types return 415. In public mode the API answers at most 20 POSTs per
+minute per client IP with 429 and a `Retry-After` header; the counter lives in
+one Python process, so it is a per-instance ceiling, not a global quota
+(a Vercel firewall rule can add a global layer). Each Python process also caps
+simultaneous POST processing at four requests and rejects excess work with HTTP
+503; this is a local resource guard, not a cross-instance quota. Missing or
+unverified research evidence remains pending; the service
 does not claim that a reviewer attestation or an indexing record is true merely
 because it was submitted. Remote metadata requests use bounded timeouts and
 retries. On Vercel, `ARTICLE_FINDER_API_KEY` is required by default; the browser sends this Article Finder access key only for the current request and does not persist it. It is not an LLM/provider key. Set the same secret as a Sensitive Production environment variable in Vercel and as the GitHub Actions repository secret `ARTICLE_FINDER_API_KEY` before running production smoke. Do not set `ARTICLE_FINDER_PUBLIC_MODE=1` unless the API is intentionally meant to be public. Local development remains public by default. The health endpoint reports the active auth mode.
@@ -246,6 +253,6 @@ The current production demo is
 `https://articlefinder-app.vercel.app`, pinned to the commit named in
 its deployment record. It runs with `ARTICLE_FINDER_PUBLIC_MODE=1` so the
 dashboard can be tried without an access key; the request caps, rejection
-rules and edge limit of 20 POSTs per minute per IP above still apply. To make
+rules and per-instance public limit of 20 POSTs per minute per IP above still apply. To make
 the deployment private, set `ARTICLE_FINDER_API_KEY` and remove the public-mode
 flag, then redeploy. GitHub Actions tests Python 3.10–3.13, browser behavior, lint, security and package contents on pushes to `main`; the live Vercel smoke suite is a separate manual workflow dispatch (`run_production_smoke=true`) and requires the matching API key secret.
