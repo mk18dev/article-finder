@@ -10,6 +10,7 @@ All notable changes to this skill and web app. Format: [Keep a Changelog](https:
 - Collapsed the type scale to one line-height per size (16px/28px body, 14px/24px meta, 12px/20px labels, 20px/28px and 24px/32px headings); the stray 10px radius is gone and card padding is 16px or 24px only.
 - Spacing now sits on a 4px grid with tighter section gaps, so no screen is mostly air; the hero decoration moved into `::before`/`::after`, and the empty decorative containers the audit found are gone.
 - The home hero uses an animated flowing-arc background (`components/ui/floating-paths.tsx`, `motion` + `LazyMotion`) loaded as its own 87 kB chunk and disabled under `prefers-reduced-motion`.
+- The composed-query panel shows a Persian hint until a topic is typed, instead of a dangling `+ …` in an otherwise empty box.
 
 ### Accessibility, second pass
 

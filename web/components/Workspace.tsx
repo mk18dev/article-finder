@@ -114,9 +114,15 @@ function ResearchStep() {
 
           <div className="rounded-field border border-border bg-secondary/40 p-4">
             <p className="text-xs text-muted-foreground">عبارت نهایی</p>
-            <p dir="ltr" className="mt-1 text-start text-sm font-medium">
-              {form.lead} + {form.topic || "…"}
-            </p>
+            {form.topic ? (
+              <p dir="ltr" className="mt-1 text-start text-sm font-medium break-words">
+                {form.lead} + {form.topic}
+              </p>
+            ) : (
+              <p className="mt-1 text-sm text-muted-foreground">
+                با نوشتن موضوع پژوهش کامل می‌شود.
+              </p>
+            )}
           </div>
 
           <div>
