@@ -252,7 +252,7 @@ For dashboard work use two terminals: `npm --prefix web run dev` (Vite proxies
 available at `http://127.0.0.1:8000/` (or the configured `PORT`). Vercel deployment configuration is maintained in `vercel.json`. The current Vercel project is not Git-linked, so pushes to `main` do not auto-deploy; `vercel git connect` currently fails with `You need to add a Login Connection to your GitHub account first`, which only the account owner can do in the Vercel dashboard. A CI deploy token is not a workaround yet either: the CLI credential is an app credential and Vercel answers `Cannot create tokens for this app` to both account and project-scoped token requests, so any token for GitHub Actions has to be created in the dashboard as well. Do not deploy until the user explicitly authorizes a release.
 
 The current production demo is
-`https://article-finder-app.vercel.app`, pinned to the commit named in
+`https://mk18-article-finder.vercel.app`, pinned to the commit named in
 its deployment record. It runs with `ARTICLE_FINDER_PUBLIC_MODE=1` so the
 dashboard can be tried without an access key; the request caps, rejection
 rules and per-instance public limit of 20 POSTs per minute per IP above still apply. To make
