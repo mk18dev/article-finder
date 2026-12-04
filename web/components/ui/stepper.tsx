@@ -13,7 +13,7 @@ export interface StepperProps {
 export function Stepper({ steps, current, orientation = "horizontal", className }: StepperProps) {
   const horizontal = orientation === "horizontal";
   return (
-    <ol className={cn(horizontal ? "flex items-start" : "flex flex-col gap-5", className)} aria-label="مراحل">
+    <ol className={cn(horizontal ? "flex items-start" : "flex flex-col gap-4", className)} aria-label="مراحل">
       {steps.map((s, i) => {
         const done = i < current;
         const active = i === current;

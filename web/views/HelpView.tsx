@@ -49,7 +49,7 @@ export function HelpView({ onNavigate }: { onNavigate: (route: Route) => void })
             این صفحه سه چیز را روشن می‌کند: شاهد معتبر چه شکلی است، حکم چطور ساخته می‌شود و چه چیزی از این
             ابزار انتظار نداریم.
           </p>
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap gap-2">
             <Button variant="brand" onClick={() => onNavigate("workspace")} className="min-h-11">
               شروع کارگاه
               <ArrowLeft className="size-4" />
@@ -148,7 +148,7 @@ export function HelpView({ onNavigate }: { onNavigate: (route: Route) => void })
             <p className="text-xs text-muted-foreground">
               سه اکشن، یک نقطه‌ی ورود. بدن فقط JSON و هم‌مبدأ؛ پاسخ همیشه JSON.
             </p>
-            <pre dir="ltr" className="scroll-thin overflow-x-auto rounded-field border border-border bg-secondary/40 p-3 text-left text-xs">
+            <pre dir="ltr" tabIndex={0} className="scroll-thin overflow-x-auto rounded-field border border-border bg-secondary/40 p-3 text-left text-xs">
               {CONTRACT}
             </pre>
           </CardContent>
