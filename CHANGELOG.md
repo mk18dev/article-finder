@@ -5,7 +5,6 @@ All notable changes to this skill and web app. Format: [Keep a Changelog](https:
 ## [Unreleased]
 
 ### Visual system
-
 - Replaced the graphite/amber palette with a turquoise-on-ink palette across every token (`--brand`, surfaces, borders, rings, body gradients); the favicon, `theme-color` and `og.png` were regenerated to match.
 - Collapsed the type scale to one line-height per size (16px/28px body, 14px/24px meta, 12px/20px labels, 20px/28px and 24px/32px headings); the stray 10px radius is gone and card padding is 16px or 24px only.
 - Spacing now sits on a 4px grid with tighter section gaps, so no screen is mostly air; the hero decoration moved into `::before`/`::after`, and the empty decorative containers the audit found are gone.
@@ -33,6 +32,7 @@ All notable changes to this skill and web app. Format: [Keep a Changelog](https:
 - Draft language moved from a mutable `check_draft.LANG` global to a `ContextVar`, so `run_draft_check` no longer needs a lock to localize results.
 - `README`, `CHANGELOG`, the CI default production URL and the deployed alias all point at `https://article-finder-app.vercel.app`.
 - Production was redeployed on 2026-12-03 from `c022714`; the checks recorded against the live deployment are: the served HTML carries `og:*`, `twitter:card`, `canonical` and JSON-LD, `GET /api` returns `rate_limit.public_posts_per_minute: 20`, the 21st POST inside one minute returns 429 with `Retry-After`, and Chromium, Firefox and WebKit all load the page with no console error and no horizontal overflow at 390px.
+- Production was redeployed again on 2026-12-04 as `dpl_3ch1RQRkoWmueszMiSxbQN4nsTum` from `c36fde8`, aliased to `https://article-finder-app.vercel.app`; the deployment record carries `githubCommitSha/Org/Repo/Ref`. The live build serves `index-N-OxEhjr.css` with `--brand: oklch(79% .13 195)`, `GET /api` still reports the 20 POSTs/minute per-instance limit, and all six routes pass axe-core with no console error and no horizontal overflow at 390px in Chromium, Firefox and WebKit.
 - The mobile route rail fades its clipped edge instead of cutting a label mid-word.
 
 ### Maintainability
