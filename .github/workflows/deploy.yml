@@ -1,0 +1,55 @@
+name: deploy
+
+on:
+  workflow_run:
+    workflows: ["tests"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Restore Vercel CLI credentials
+        env:
+          VERCEL_AUTH_JSON: ${{ secrets.VERCEL_AUTH_JSON }}
+        run: |
+          if [ -z "$VERCEL_AUTH_JSON" ]; then
+            echo "VERCEL_AUTH_JSON secret is missing" >&2
+            exit 1
+          fi
+          mkdir -p "$HOME/.local/share/com.vercel.cli"
+          umask 077
+          printf '%s' "$VERCEL_AUTH_JSON" > "$HOME/.local/share/com.vercel.cli/auth.json"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Deploy production
+        env:
+          VERCEL_ORG_ID: team_6uOQqnllbisPgVoae7DGcQTf
+          VERCEL_PROJECT_ID: prj_lUobC3jlF8fVI1yijgauOSzpihac
+        run: |
+          vercel whoami
+          vercel deploy --prod --yes --meta githubCommitSha="$GITHUB_SHA" --meta githubCommitRef=main --meta githubCommitOrg=mk18dev --meta githubCommitRepo=article-finder
