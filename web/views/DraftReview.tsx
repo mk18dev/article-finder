@@ -40,7 +40,7 @@ export function DraftReview() {
   const pendingManual = result?.checks.filter((check) => check.ok === null) ?? [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div>
         <p className="text-xs font-medium text-brand">ابزار دوم</p>
         <h1 className="mt-1 text-2xl sm:text-2xl">پیش‌نویس را با همان قواعد بسنج</h1>
@@ -50,7 +50,7 @@ export function DraftReview() {
         </p>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader className="flex-row items-start justify-between gap-3">
             <div>
@@ -173,7 +173,7 @@ export function DraftReview() {
       )}
 
       {result && (
-        <div data-testid="draft-results" className="space-y-5">
+        <div data-testid="draft-results" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-xl">قاعده‌ها، بخش به بخش</h2>
             <Button
@@ -203,7 +203,13 @@ export function DraftReview() {
                   {fa(section.passed)}
                   <span className="text-muted-foreground">/{fa(section.total)}</span>
                 </p>
-                <Progress value={section.passed} max={Math.max(section.total, 1)} size="sm" className="mt-2" />
+                <Progress
+                value={section.passed}
+                max={Math.max(section.total, 1)}
+                ariaLabel={`پیشرفت ${section.title}`}
+                size="sm"
+                className="mt-2"
+              />
                 <p className="mt-1 text-xs text-muted-foreground">
                   {section.verdict === "approved" ? "کامل" : section.verdict === "rejected" ? "ردشده" : "در انتظار"}
                 </p>

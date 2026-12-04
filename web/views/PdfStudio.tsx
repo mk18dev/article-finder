@@ -138,7 +138,7 @@ export function PdfStudio() {
   }, [doc, page, zoom]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div>
         <p className="text-xs font-medium text-brand">خواندن و بررسی</p>
         <h1 className="mt-1 text-2xl sm:text-2xl">استودیوی PDF</h1>
@@ -148,7 +148,7 @@ export function PdfStudio() {
         </p>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader className="flex-row items-center justify-between gap-3 pb-3">
             <div className="min-w-0">
@@ -260,6 +260,7 @@ export function PdfStudio() {
                     <input
                       ref={fileInputRef}
                       type="file"
+                      aria-label="انتخاب فایل PDF"
                       accept="application/pdf,.pdf"
                       className="sr-only"
                       onChange={(event) => {

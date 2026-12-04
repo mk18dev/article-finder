@@ -53,8 +53,16 @@ export function FileUpload({ accept, multiple = true, maxSize, onFiles, hint, cl
         <FileUp className="size-5 text-muted-foreground" />
         <p className="text-sm">فایل را این‌جا رها کنید یا <span className="font-medium underline underline-offset-4">انتخاب کنید</span></p>
         {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-        <input ref={inputRef} type="file" accept={accept} multiple={multiple} className="sr-only" onChange={(e) => add(e.target.files)} />
       </div>
+      <input
+        ref={inputRef}
+        type="file"
+        aria-label="انتخاب فایل"
+        accept={accept}
+        multiple={multiple}
+        className="sr-only"
+        onChange={(e) => add(e.target.files)}
+      />
       {error && <p className="text-xs text-destructive">{error}</p>}
       {files.length > 0 && (
         <ul className="divide-y divide-border rounded-field border border-border">

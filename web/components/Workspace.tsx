@@ -65,7 +65,7 @@ export function Workspace() {
 
   return (
     <div className="space-y-8">
-      <div className="rounded-surface border-line border-border bg-card p-5">
+      <div className="rounded-surface border-line border-border bg-card p-4">
         <Stepper steps={steps} current={state.step} />
       </div>
       <div key={state.step} className="page-enter">
@@ -93,7 +93,7 @@ function ResearchStep() {
             جست‌وجو با یک کلیدواژه‌ی مجاز و موضوع پژوهش انجام می‌شود. همین ترکیب، شاهد دروازه‌ی S3 است.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="کلیدواژه‌ی مجاز" hint="از فهرست مجاز؛ نباید واژه‌ی آزاد باشد.">
               <Select
@@ -221,7 +221,7 @@ function DiscoveryStep() {
   const { candidates, selected, busy } = state;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <SectionTitle
         kicker="گام ۰۲ — کشف"
         title="نامزدها را انتخاب کن"
@@ -271,7 +271,7 @@ function DiscoveryStep() {
               data-doi={candidate.doi}
               onClick={() => toggleCandidate(candidate.doi)}
               className={cn(
-                "reveal card-lift rounded-surface border p-5 text-start transition-colors",
+                "reveal card-lift rounded-surface border p-4 text-start transition-colors",
                 active ? "border-brand bg-brand/5" : "border-border bg-card hover:bg-accent/40",
               )}
               style={{ animationDelay: `${index * 60}ms` }}
@@ -325,7 +325,7 @@ function GatesStep() {
   const evidence = ((result?.article as { evidence?: Record<string, string> })?.evidence ?? {}) as Record<string, string>;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <SectionTitle
         kicker="گام ۰۳ — دروازه‌ها"
         title="قدم‌به‌قدم، با شاهد"
@@ -356,7 +356,7 @@ function GatesStep() {
         </Alert>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-4">
+      <div className="grid gap-4 lg:grid-cols-4">
         <div className="min-w-0 space-y-3 lg:col-span-1">
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium text-muted-foreground">منابع کارگاه</p>
@@ -460,7 +460,7 @@ function GatesStep() {
                       </button>
 
                       {isOpen && (
-                        <div className="overlay-in space-y-5 border-t border-border p-4">
+                        <div className="overlay-in space-y-4 border-t border-border p-4">
                           <p className="text-xs text-muted-foreground">{gate.how}</p>
                           {notes[gate.key] && <Alert variant="warning" title={`دلیل وضعیت ${gate.key}`}>{notes[gate.key]}</Alert>}
                           {shot?.evidence?.[gate.key] && (
@@ -546,7 +546,7 @@ function ResultsStep() {
   const pending = verification.summary.pending;
 
   return (
-    <div data-testid="results" className="space-y-6">
+    <div data-testid="results" className="space-y-4">
       <SectionTitle
         kicker="گام ۰۴ — نتیجه"
         title="حکم نهایی، بدون تیک نمایشی"
@@ -564,22 +564,22 @@ function ResultsStep() {
       </Alert>
 
       <div className="grid gap-4 sm:grid-cols-4">
-        <Card className="p-5">
+        <Card className="p-4">
           <p className="text-xs text-muted-foreground">تأییدشده</p>
           <p className="mt-2 text-2xl font-bold tabular-nums text-success"><Counter value={approved} /></p>
           <p className="mt-1 text-xs text-muted-foreground">از {fa(total)} منبع</p>
         </Card>
-        <Card className="p-5">
+        <Card className="p-4">
           <p className="text-xs text-muted-foreground">در انتظار</p>
           <p className="mt-2 text-2xl font-bold tabular-nums text-warning"><Counter value={pending} /></p>
           <p className="mt-1 text-xs text-muted-foreground">شاهد ناقص</p>
         </Card>
-        <Card className="p-5">
+        <Card className="p-4">
           <p className="text-xs text-muted-foreground">ردشده</p>
           <p className="mt-2 text-2xl font-bold tabular-nums text-destructive"><Counter value={rejected} /></p>
           <p className="mt-1 text-xs text-muted-foreground">ناسازگار با قاعده</p>
         </Card>
-        <Card className="flex items-center justify-center p-5">
+        <Card className="flex items-center justify-center p-4">
           <Ring value={approved} max={Math.max(total, 1)} size={96} tone={approved > 0 ? "success" : "brand"}>
             <span className="text-xl font-bold tabular-nums">{fa(approved)}/{fa(total)}</span>
             <span className="mt-1 text-xs text-muted-foreground">تأیید</span>

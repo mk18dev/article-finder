@@ -101,7 +101,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
         tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
         className={cn(
-          "overlay-in w-full max-w-md rounded-surface border-line border-border bg-popover p-5 text-popover-foreground shadow-overlay",
+          "overlay-in w-full max-w-md rounded-surface border-line border-border bg-popover p-4 text-popover-foreground shadow-overlay",
           className,
         )}
       >
@@ -124,7 +124,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
           </div>
         )}
         {children && <div className="mt-4">{children}</div>}
-        {footer && <div className="mt-5 flex flex-wrap justify-start gap-2">{footer}</div>}
+        {footer && <div className="mt-4 flex flex-wrap justify-start gap-2">{footer}</div>}
       </div>
     </div>,
     document.body,

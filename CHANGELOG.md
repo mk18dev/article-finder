@@ -4,6 +4,19 @@ All notable changes to this skill and web app. Format: [Keep a Changelog](https:
 
 ## [Unreleased]
 
+### Visual system
+
+- Replaced the graphite/amber palette with a turquoise-on-ink palette across every token (`--brand`, surfaces, borders, rings, body gradients); the favicon, `theme-color` and `og.png` were regenerated to match.
+- Collapsed the type scale to one line-height per size (16px/28px body, 14px/24px meta, 12px/20px labels, 20px/28px and 24px/32px headings); the stray 10px radius is gone and card padding is 16px or 24px only.
+- Spacing now sits on a 4px grid with tighter section gaps, so no screen is mostly air; the hero decoration moved into `::before`/`::after`, and the empty decorative containers the audit found are gone.
+- The home hero uses an animated flowing-arc background (`components/ui/floating-paths.tsx`, `motion` + `LazyMotion`) loaded as its own 87 kB chunk and disabled under `prefers-reduced-motion`.
+
+### Accessibility, second pass
+
+- `Field` now generates a control id and binds its label, which clears every `select-name` violation on the workspace form.
+- `Progress` exposes an accessible name, file inputs are labelled, the upload dropzone no longer nests a focusable input inside `role="button"`, and scrollable code blocks take focus.
+- axe-core (WCAG 2.2 AA tags) reports 0 violations on all six routes at 390px and 1440px in Chromium, Firefox and WebKit; text/background token pairs measure 5.4:1–18.8:1.
+
 ### Dashboard identity, sharing and SEO
 
 - Replaced every `lucide-react` import with a 49-glyph set drawn for this dashboard in the draw-icons style (16-unit canvas, 1.5 stroke, round caps, one 16% body plate) and removed the dependency; the rules live in `web/ICONS.md`.

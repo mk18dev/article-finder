@@ -79,7 +79,7 @@ export function DeckMap() {
   }, [filtered]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-medium text-brand">مرجع</p>

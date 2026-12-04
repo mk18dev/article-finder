@@ -16,28 +16,28 @@
   color-scheme: dark;
 
   /* رنگ */
-  --background: oklch(0.115 0.002 285);
+  --background: oklch(0.125 0.016 215);
   --foreground: oklch(0.975 0 0);
-  --card: oklch(0.14 0.002 285);
+  --card: oklch(0.16 0.018 215);
   --card-foreground: oklch(0.975 0 0);
-  --popover: oklch(0.16 0.002 285);
+  --popover: oklch(0.18 0.018 215);
   --popover-foreground: oklch(0.975 0 0);
   --primary: oklch(0.975 0 0);
   --primary-foreground: oklch(0.13 0 0);
-  --secondary: oklch(0.2 0.002 285);
+  --secondary: oklch(0.21 0.018 215);
   --secondary-foreground: oklch(0.975 0 0);
-  --muted: oklch(0.175 0.002 285);
-  --muted-foreground: oklch(0.63 0.004 285);
-  --accent: oklch(0.2 0.002 285);
+  --muted: oklch(0.19 0.016 215);
+  --muted-foreground: oklch(0.68 0.018 215);
+  --accent: oklch(0.22 0.02 215);
   --accent-foreground: oklch(0.975 0 0);
   --destructive: oklch(0.65 0.2 25);
   --success: oklch(0.75 0.16 160);
   --warning: oklch(0.82 0.16 80);
-  --border: oklch(1 0 0 / 8%);
-  --input: oklch(1 0 0 / 11%);
-  --ring: oklch(0.7 0 0);
-  --brand: oklch(0.8 0.165 65);
-  --brand-foreground: oklch(0.22 0.06 60);
+  --border: oklch(0.8 0.04 200 / 12%);
+  --input: oklch(0.8 0.04 200 / 16%);
+  --ring: oklch(0.72 0.05 195);
+  --brand: oklch(0.79 0.13 195);
+  --brand-foreground: oklch(0.16 0.03 200);
 
   /* زبان طراحی: فونت، فرم، خط، عمق، حرکت و تراکم */
   --radius: 0.625rem;
@@ -168,9 +168,9 @@
     z-index: -1;
     pointer-events: none;
     background:
-      radial-gradient(60rem 40rem at 85% -10%, oklch(0.35 0.06 65 / 22%), transparent 65%),
-      radial-gradient(45rem 35rem at 5% 0%, oklch(0.3 0.05 220 / 16%), transparent 70%),
-      radial-gradient(50rem 40rem at 50% 110%, oklch(0.28 0.04 300 / 14%), transparent 70%);
+      radial-gradient(60rem 40rem at 85% -10%, oklch(0.45 0.12 195 / 26%), transparent 65%),
+      radial-gradient(45rem 35rem at 5% 0%, oklch(0.4 0.09 220 / 20%), transparent 70%),
+      radial-gradient(50rem 40rem at 50% 110%, oklch(0.32 0.08 180 / 16%), transparent 70%);
   }
 
   h1, h2, h3, h4 {

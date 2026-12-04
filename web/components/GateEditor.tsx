@@ -205,7 +205,7 @@ export function GateEditor({
     const reading = (draft.reading_evidence ?? {}) as Record<string, EvidenceRecord>;
     const done = keys.filter((item) => isEvidenceReady(reading[item.key])).length;
     return (
-      <div className="space-y-5">
+      <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <Badge variant={done === keys.length ? "success" : "warning"}>
             {fa(done)} از {fa(keys.length)} بخش ثبت شده
@@ -377,7 +377,7 @@ function S6Editor({ draft, reviewer, onChange }: { draft: SourceDraft; reviewer:
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {isJournal && (
         <div className="space-y-3">
           <p className="text-sm font-medium">سه بررسی فهرست سیاه با ISSN {draft.issns?.[0] ? <span dir="ltr">({draft.issns[0]})</span> : "(ISSN را در Crossref ببین)"}</p>

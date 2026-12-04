@@ -186,9 +186,11 @@ Not affiliated with, or endorsed by, the deck's author or Islamic Azad Universit
 ## Web app and API
 
 The Persian-first dashboard is a React + Vite + TypeScript app in `web/`, built on the
-VibeFarsi (Graphite) design system: RTL, self-hosted Vazirmatn, and motion that
-respects `prefers-reduced-motion`. It exposes source discovery, step-by-step
-11-gate source verification, draft checking, the 53-step deck map, and an
+VibeFarsi design system with a turquoise-on-ink dark palette: RTL, self-hosted
+Vazirmatn, one type scale (16px body, one line-height per size) and motion that
+respects `prefers-reduced-motion`. The home hero carries an animated arc field that
+loads in its own chunk, so it never delays first paint. It exposes source discovery,
+step-by-step 11-gate source verification, draft checking, the 53-step deck map, and an
 in-browser PDF studio. Systematic/scoping review, citation identity audit and
 full-text retrieval remain CLI-only.
 
