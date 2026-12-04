@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://article-finder-app.vercel.app/sitemap.xml
+Sitemap: https://mk18-article-finder.vercel.app/sitemap.xml

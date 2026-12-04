@@ -36,6 +36,12 @@ All notable changes to this skill and web app. Format: [Keep a Changelog](https:
 - The rate limit was re-measured against that deployment: 20 POSTs sent over one keep-alive connection pass and the 21st answers 429 with `Retry-After: 53`, while 32 POSTs on separate connections all passed. The counter lives in one Python process, so a distributed burst is spread over instances and is not capped by a shared counter; README already documents this per-instance scope.
 - The mobile route rail fades its clipped edge instead of cutting a label mid-word.
 
+### Production domain
+
+- `https://mk18-article-finder.vercel.app` is now the single production link; the canonical URL, Open Graph and Twitter images, JSON-LD, `robots.txt`, `sitemap.xml`, README and the CI smoke default all name it.
+- `article-finder-app.vercel.app` answers with a permanent redirect to the new domain, so links shared before the move keep resolving.
+- Stale duplicate projects created during the December deployment work (`af-deploy`, `article-finder`) were removed from the Vercel team, together with their `af-deploy-six` and `article-finder-two` links.
+
 ### Maintainability
 
 - Split `verify_source.py` (1,071 lines) into metadata/gate code plus `scripts/verdict.py` (305 lines); `decide()` now delegates to focused helpers for the step matrix, evidence rows, pending notes and integrity flags while `verify_source.decide()` keeps the old entry point.
