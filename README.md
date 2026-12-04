@@ -249,7 +249,7 @@ python -m scripts.serve
 
 For dashboard work use two terminals: `npm --prefix web run dev` (Vite proxies
 `/api` to `127.0.0.1:8000`) and `python -m scripts.serve`. The local web/API is
-available at `http://127.0.0.1:8000/` (or the configured `PORT`). Vercel deployment configuration is maintained in `vercel.json`. The current Vercel project is not Git-linked, so pushes to `main` do not auto-deploy; do not deploy until the user explicitly authorizes a release; the Vercel project remains intentionally outside automatic Git deployments.
+available at `http://127.0.0.1:8000/` (or the configured `PORT`). Vercel deployment configuration is maintained in `vercel.json`. The current Vercel project is not Git-linked, so pushes to `main` do not auto-deploy; `vercel git connect` currently fails with `You need to add a Login Connection to your GitHub account first`, which only the account owner can do in the Vercel dashboard. Do not deploy until the user explicitly authorizes a release.
 
 The current production demo is
 `https://article-finder-app.vercel.app`, pinned to the commit named in
