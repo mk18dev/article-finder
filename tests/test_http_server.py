@@ -16,16 +16,12 @@ from scripts.web_api import handler as VercelAPIHandler
 from scripts import http_util
 from scripts import web_api
 
-import pytest
-
-
-@pytest.fixture(autouse=True)
-def _fresh_public_rate_limit(monkeypatch):
-    """Each HTTP test starts with an empty per-IP quota."""
-    monkeypatch.setattr(web_api, "_RATE_LIMITER", web_api.PostRateLimiter())
-
 
 class ArticleFinderHTTPServerTests(unittest.TestCase):
+    def setUp(self):
+        """Each HTTP test starts with an empty per-IP quota."""
+        web_api._RATE_LIMITER = web_api.PostRateLimiter()
+
     def test_importing_server_does_not_mutate_cli_transport_defaults(self):
         self.assertEqual(http_util.TIMEOUT, 30)
         self.assertEqual(http_util.RETRIES, 3)
@@ -228,6 +224,10 @@ class ArticleFinderHTTPServerTests(unittest.TestCase):
 
 
 class VercelFunctionRootTests(unittest.TestCase):
+    def setUp(self):
+        """Each HTTP test starts with an empty per-IP quota."""
+        web_api._RATE_LIMITER = web_api.PostRateLimiter()
+
     @classmethod
     def setUpClass(cls):
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), VercelAPIHandler)
