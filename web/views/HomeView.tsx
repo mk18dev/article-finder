@@ -1,3 +1,4 @@
+import * as React from "react";
 import { Accordion } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,13 @@ import {
 } from "@/components/icons";
 
 type Route = "home" | "workspace" | "deck" | "draft" | "pdf" | "help";
+
+// Decoration loads as its own chunk so it never delays first paint.
+const FloatingPathsBackground = React.lazy(() =>
+  import("@/components/ui/floating-paths").then((module) => ({
+    default: module.FloatingPathsBackground,
+  })),
+);
 
 const FLOW = [
   {
@@ -83,20 +91,25 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
   const chapterTwo = steps.filter((item) => item.chapter === 2).length;
 
   return (
-    <div className="space-y-16 sm:space-y-20">
-      <section className="hero-aura relative">
-        <div className="relative grid items-center gap-10 lg:grid-cols-12">
+    <div className="space-y-10 sm:space-y-12">
+      <section className="relative isolate">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-8 bottom-0 -z-10 overflow-hidden">
+          <React.Suspense fallback={null}>
+            <FloatingPathsBackground position={1} count={28} className="h-full opacity-70" />
+          </React.Suspense>
+        </div>
+        <div className="relative grid items-center gap-8 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <p className="reveal inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/10 px-3 py-1 text-xs text-brand">
               <Sparkles className="size-3.5" />
               نسخه‌ی {fa("1.1")} — داشبورد اعتبارسنجی منابع
             </p>
-            <h1 className="reveal reveal-2 mt-5 text-2xl sm:text-5xl">
+            <h1 className="reveal reveal-2 mt-4 text-2xl sm:text-5xl">
               منبع را پیش از خواندن،
               <br />
               <span className="text-gradient-warm">با شاهد بسنج.</span>
             </h1>
-            <p className="reveal reveal-3 mt-5 max-w-xl text-sm text-muted-foreground sm:text-base">
+            <p className="reveal reveal-3 mt-4 max-w-xl text-sm text-muted-foreground sm:text-base">
               مقاله‌یاب همین روند را اجرا می‌کند: جست‌وجوی واقعی، یازده دروازه‌ی شاهددار و حکمی که
               فقط سرور می‌دهد. هیچ تیک نمایشی و هیچ «تأیید ساختگی» در کار نیست.
             </p>
@@ -175,7 +188,7 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
         </div>
       </section>
 
-      <section aria-labelledby="flow-title" className="space-y-6">
+      <section aria-labelledby="flow-title" className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs font-medium text-brand">گردش کار</p>
@@ -208,7 +221,7 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
         </ol>
       </section>
 
-      <section aria-labelledby="gates-title" className="space-y-5">
+      <section aria-labelledby="gates-title" className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs font-medium text-brand">دروازه‌ها</p>
@@ -245,7 +258,7 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
         </Reveal>
       </section>
 
-      <section className="grid gap-5 lg:grid-cols-3">
+      <section className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader className="flex-row items-start justify-between gap-3">
             <div>
@@ -257,7 +270,7 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
             </div>
             <ScrollText className="size-5 shrink-0 text-muted-foreground" />
           </CardHeader>
-          <CardContent className="space-y-5">
+          <CardContent className="space-y-4">
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
                 <span>فصل اول — روش جست‌وجو</span>
@@ -326,7 +339,7 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
       </section>
 
       <section className="cta-aura relative overflow-hidden rounded-surface border border-brand/25 bg-brand/5 p-6 sm:p-8">
-        <div className="relative flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
+        <div className="relative flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div className="max-w-xl">
             <h2 className="text-xl sm:text-2xl">آماده‌ای اولین منبع را بسنجی؟</h2>
             <p className="mt-2 text-sm text-muted-foreground">

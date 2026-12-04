@@ -86,10 +86,18 @@ export function Field({
   className?: string;
   children: React.ReactNode;
 }) {
+  const autoId = React.useId();
+  const childId = React.isValidElement<{ id?: string }>(children) ? children.props.id : undefined;
+  const controlId = htmlFor ?? childId ?? autoId;
+  const control =
+    React.isValidElement<{ id?: string }>(children) && !htmlFor && !childId
+      ? React.cloneElement(children, { id: controlId })
+      : children;
+
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <Label htmlFor={htmlFor}>{label}</Label>
-      {children}
+      <Label htmlFor={controlId}>{label}</Label>
+      {control}
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>
   );

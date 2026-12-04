@@ -69,7 +69,7 @@ export default function App() {
   return (
     <div className="min-h-svh">
       <SiteHeader route={route} onNavigate={go} />
-      <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-20 pt-6 sm:px-6">
+      <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-16 pt-4 sm:px-6">
         <div key={route} className="page-enter">
           {route === "home" && <HomeView onNavigate={go} />}
           {route === "workspace" && <Workspace />}
