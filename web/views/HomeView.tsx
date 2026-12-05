@@ -5,8 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { GATES } from "@/lib/gates";
-import { DECK } from "@/lib/deck";
+import { DECK, DECK_PHASES } from "@/lib/deck";
+import type { DeckStep } from "@/lib/deck";
+import { Skeleton } from "@/components/ui/skeleton";
 import { fa } from "@/lib/utils";
+import { cssColorToRgbString } from "@/lib/css-color";
 import { Ring } from "@/components/ui-bits";
 import { Reveal } from "@/components/Reveal";
 import { useCountUp } from "@/lib/use-count-up";
@@ -28,12 +31,11 @@ import {
 
 type Route = "home" | "workspace" | "deck" | "draft" | "pdf" | "help";
 
-// Decoration loads as its own chunk so it never delays first paint.
-const FloatingPathsBackground = React.lazy(() =>
-  import("@/components/ui/floating-paths").then((module) => ({
-    default: module.FloatingPathsBackground,
-  })),
-);
+// Decoration is a global canvas layer (see App); the hero keeps only copy.
+
+// The path card is a canvas figure; it loads after first paint and never
+// blocks the copy above it.
+const PeakChart = React.lazy(() => import("@/components/ui/peak-chart"));
 
 const FLOW = [
   {
@@ -85,19 +87,85 @@ const FAQ = [
   },
 ];
 
-export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void }) {
-  const steps = DECK.filter((item) => item.step !== null);
+const MIX_PERIODS = ["قدم‌ها", "دروازه‌ها"];
+
+/**
+ * The 53 deck steps and their gate references, drawn per phase. Both series
+ * come from `lib/deck.ts` at render time; nothing here is illustrative data.
+ */
+function DeckMixCard({ steps }: { steps: DeckStep[] }) {
+  const [period, setPeriod] = React.useState<string>(MIX_PERIODS[0]);
+  const [accent, setAccent] = React.useState<string | undefined>(undefined);
+  const [width, setWidth] = React.useState(380);
+  const boxRef = React.useRef<HTMLDivElement | null>(null);
+
+  const phases = React.useMemo(
+    () => DECK_PHASES.filter((phase) => steps.some((step) => step.phase === phase)),
+    [steps],
+  );
+
+  const series = React.useMemo(
+    () =>
+      phases.map((phase) => {
+        const phaseSteps = steps.filter((step) => step.phase === phase);
+        return period === MIX_PERIODS[1]
+          ? phaseSteps.reduce((total, step) => total + step.gates.length, 0)
+          : phaseSteps.length;
+      }),
+    [period, phases, steps],
+  );
+
+  const total = series.reduce((sum, value) => sum + value, 0);
+  const gatesPeriod = period === MIX_PERIODS[1];
+
+  React.useEffect(() => {
+    setAccent(cssColorToRgbString(getComputedStyle(document.documentElement).getPropertyValue("--brand")) ?? undefined);
+    const box = boxRef.current;
+    if (!box) return undefined;
+    const measure = () => {
+      const next = Math.max(280, Math.min(420, Math.floor(box.clientWidth)));
+      setWidth((current) => (Math.abs(current - next) > 2 ? next : current));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={boxRef} className="chart-frame flex justify-center">
+      <React.Suspense
+        fallback={<Skeleton style={{ width, height: (width * 696) / 540 }} className="rounded-surface" shimmer />}
+      >
+        <PeakChart
+          width={width}
+          accent={accent}
+          data={series}
+          labels={phases}
+          value={total}
+          valueSuffix={gatesPeriod ? "ارجاع" : "قدم"}
+          title={gatesPeriod ? "ارجاع دروازه در هر فاز" : "قدم‌ها در هر فاز"}
+          caption={`${fa(steps.length)} قدم روی ${fa(phases.length)} فاز نقشه`}
+          updatedText="از داده‌ی مخزن"
+          trend="none"
+          periods={MIX_PERIODS}
+          period={period}
+          onPeriodChange={setPeriod}
+          font='"Vazirmatn Variable", "Vazirmatn", sans-serif'
+        />
+      </React.Suspense>
+    </div>
+  );
+}
+
+export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void }) {  const steps = DECK.filter((item) => item.step !== null);
   const chapterOne = steps.filter((item) => item.chapter === 1).length;
   const chapterTwo = steps.filter((item) => item.chapter === 2).length;
 
   return (
     <div className="space-y-10 sm:space-y-12">
       <section className="relative isolate">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-8 bottom-0 -z-10 overflow-hidden">
-          <React.Suspense fallback={null}>
-            <FloatingPathsBackground position={1} count={28} className="h-full opacity-70" />
-          </React.Suspense>
-        </div>
         <div className="relative grid items-center gap-8 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <p className="reveal inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/10 px-3 py-1 text-xs text-brand">
@@ -185,6 +253,33 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
               </CardContent>
             </Card>
           </div>
+        </div>
+      </section>
+
+      <section
+        aria-labelledby="mix-title"
+        className="grid items-center gap-6 rounded-surface border border-border/70 bg-card/40 p-5 sm:p-6 lg:grid-cols-12"
+      >
+        <div className="space-y-4 lg:col-span-7">
+          <p className="text-xs font-medium text-brand">نمای مسیر</p>
+          <h2 id="mix-title" className="text-2xl">
+            مسیر را روی نمودار ببین، نه در حافظه.
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            هر نقطه‌ی این نمودار از فهرست قدم‌های مخزن خوانده می‌شود: تعداد قدم‌های هر فاز، یا تعداد
+            ارجاع هر فاز به دروازه‌های شاهد. با کلید «بازه» می‌توانی بین این دو نگاه جابه‌جا شوی؛ هیچ
+            عددی دستی وارد نشده است.
+          </p>
+          <p className="text-xs text-muted-foreground">
+            منبع داده: <code dir="ltr" className="rounded bg-secondary px-1">lib/deck.ts</code>
+          </p>
+          <Button variant="outline" onClick={() => onNavigate("deck")} className="min-h-11">
+            دیدن نقشه‌ی گام‌ها
+            <ArrowLeft className="size-4" />
+          </Button>
+        </div>
+        <div className="min-w-0 lg:col-span-5">
+          <DeckMixCard steps={steps} />
         </div>
       </section>
 
