@@ -42,6 +42,7 @@ All notable changes to this skill and web app. Format: [Keep a Changelog](https:
 - `article-finder-app.vercel.app` answers with a permanent redirect to the new domain, so links shared before the move keep resolving.
 - Stale duplicate projects created during the December deployment work (`af-deploy`, `article-finder`) were removed from the Vercel team, together with their `af-deploy-six` and `article-finder-two` links.
 - Production now deploys from the `deploy` GitHub Actions workflow once the `tests` workflow succeeds on `main`; the Vercel project itself stays unlinked, so pushes reach production through Actions rather than Vercel's Git integration.
+- That workflow authenticates the Vercel CLI with a team-scoped access token from the `VERCEL_TOKEN` repository secret instead of restoring a device-flow `auth.json`, so a rotated or expired login can no longer break deploys.
 - The packaged test suite no longer imports `pytest` (the rate-limit reset is a plain `unittest` `setUp`), and the coverage step runs under `pipefail` so a failing discovery can no longer be hidden by `tee`.
 
 ### Maintainability
