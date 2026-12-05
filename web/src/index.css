@@ -64,6 +64,16 @@
   --type-body: "Vazirmatn Variable", "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
   --type-display: "Vazirmatn Variable", "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
   --type-brand: "Space Grotesk Variable", "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+
+  /* پس‌زمینه‌ی ذره‌ای؛ همه از توکن‌های همین تم ساخته می‌شوند. */
+  --dr-calm: var(--brand);
+  --dr-mid: color-mix(in oklch, var(--brand) 55%, var(--ring));
+  --dr-hot: color-mix(in oklch, var(--brand) 45%, var(--foreground));
+  --dr-core: var(--foreground);
+  --dr-vignette: 0.55;
+  --dr-grain: 0.05;
+  --dr-bloom-blur: 12px;
+  --dr-bloom-opacity: 0.5;
 }
 /* --- vibefarsi:theme-graphite-end --- */
 
@@ -165,7 +175,7 @@
     content: "";
     position: fixed;
     inset: 0;
-    z-index: -1;
+    z-index: -2;
     pointer-events: none;
     background:
       radial-gradient(60rem 40rem at 85% -10%, oklch(0.45 0.12 195 / 26%), transparent 65%),
@@ -193,6 +203,14 @@
     input, textarea, select {
       font-size: max(1rem, 1em);
     }
+  }
+
+  /* منوی بومی گزینه‌ها رنگ خودش را از سیستم می‌گیرد؛ بدون این قاعده
+     فهرست روی پرده‌ی روشن با متن روشن خالی به نظر می‌رسد. */
+  select option,
+  select optgroup {
+    background-color: var(--popover);
+    color: var(--popover-foreground);
   }
 }
 
@@ -380,6 +398,78 @@
 
   .pdf-frame {
     max-height: 70svh;
+  }
+
+  /* پس‌زمینه‌ی زنده: دو بوم روی هم؛ همه‌چیز پشت محتوا و غیرقابل کلیک است. */
+  .dr-root {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .dr-root--contained {
+    position: absolute;
+  }
+
+  .dr-main,
+  .dr-bloom {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .dr-bloom {
+    filter: blur(var(--dr-bloom-blur));
+    opacity: var(--dr-bloom-opacity);
+    mix-blend-mode: screen;
+  }
+
+  .dr-vignette {
+    position: absolute;
+    inset: 0;
+    opacity: var(--dr-vignette);
+    background: radial-gradient(ellipse 80% 70% at 50% 40%, transparent 30%, var(--background) 100%);
+  }
+
+  .dr-grain {
+    position: absolute;
+    inset: 0;
+    opacity: var(--dr-grain);
+    background-image: radial-gradient(var(--foreground) 1px, transparent 1px);
+    background-size: 3px 3px;
+  }
+
+  /* بوم نمودار عمداً از قاب بیرون می‌زند تا هاله‌اش دیده شود؛ همین بیرون‌زدگی
+     نباید صفحه را افقی اسکرول کند. */
+  .chart-frame {
+    overflow-x: clip;
+    /* بوم نمودار عرض ذاتی دارد؛ بدون این دو، ردیف شبکه تا اندازهٔ بوم کشیده
+       می‌شود و صفحه در موبایل افقی اسکرول می‌خورد. */
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* نوار نور ناوبری: نشانی روی آیتم فعال و هاله‌ی رو به پایین. */
+  .limelight-bar {
+    background: var(--brand);
+    box-shadow:
+      0 0 0 1px color-mix(in oklch, var(--brand) 35%, transparent),
+      0 12px 28px -6px color-mix(in oklch, var(--brand) 55%, transparent);
+  }
+
+  .limelight-cone {
+    inset-inline: -30%;
+    height: 3.5rem;
+    width: 160%;
+    clip-path: polygon(5% 100%, 25% 0, 75% 0, 95% 100%);
+    background: linear-gradient(
+      to bottom,
+      color-mix(in oklch, var(--brand) 25%, transparent),
+      transparent
+    );
   }
 }
 
