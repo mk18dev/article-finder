@@ -65,6 +65,14 @@ export function Workspace() {
 
   return (
     <div className="space-y-8">
+      <div>
+        <p className="text-xs font-medium text-brand">کارگاه</p>
+        <h1 className="mt-1 text-2xl">کارگاه منابع</h1>
+        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+          چهار گام تا حکم: طرح جست‌وجو، کشف نامزد، ثبت شاهد هر دروازه و گرفتن خروجی. هر گام فقط با
+          شاهدِ ثبت‌شده جلو می‌رود.
+        </p>
+      </div>
       <div className="rounded-surface border-line border-border bg-card p-4">
         <Stepper steps={steps} current={state.step} />
       </div>

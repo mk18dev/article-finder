@@ -10,6 +10,7 @@ import { DeckMap } from "@/views/DeckMap";
 import { DraftReview } from "@/views/DraftReview";
 import { HelpView } from "@/views/HelpView";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LimelightNav } from "@/components/ui/limelight-nav";
 import { useWorkspace } from "@/lib/workspace";
 import { cn, fa } from "@/lib/utils";
 import {
@@ -26,6 +27,9 @@ import {
 } from "@/components/icons";
 
 type Route = "home" | "workspace" | "deck" | "draft" | "pdf" | "help";
+
+// The particle field is decorative and expensive; it loads after first paint.
+const DataRain = React.lazy(() => import("@/components/ui/data-rain"));
 
 // The PDF engine is heavy; it only downloads when the studio is opened.
 const PdfStudio = React.lazy(() =>
@@ -68,6 +72,9 @@ export default function App() {
 
   return (
     <div className="min-h-svh">
+      <React.Suspense fallback={null}>
+        <DataRain />
+      </React.Suspense>
       <SiteHeader route={route} onNavigate={go} />
       <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-16 pt-4 sm:px-6">
         <div key={route} className="page-enter">
@@ -132,28 +139,20 @@ function SiteHeader({ route, onNavigate }: { route: Route; onNavigate: (route: R
           </span>
         </a>
 
-        <nav className="hidden items-center gap-1 md:flex" aria-label="بخش‌ها">
-          {ROUTES.map((item) => (
-            <a
-              key={item.id}
-              href={`#/${item.id}`}
-              onClick={(event) => {
-                event.preventDefault();
-                onNavigate(item.id);
-              }}
-              aria-current={route === item.id ? "page" : undefined}
-              className={cn(
-                "inline-flex min-h-11 items-center gap-1.5 rounded-control px-3 text-xs transition-colors",
-                route === item.id
-                  ? "nav-active bg-accent font-semibold text-foreground"
-                  : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
-              )}
-            >
-              <item.icon className="size-3.5" />
-              {item.label}
-            </a>
-          ))}
-        </nav>
+        <LimelightNav
+          ariaLabel="بخش‌ها"
+          className="max-md:hidden"
+          items={ROUTES.map((item) => ({
+            id: item.id,
+            icon: item.icon,
+            label: item.label,
+          }))}
+          activeIndex={Math.max(0, ROUTES.findIndex((item) => item.id === route))}
+          onTabChange={(index) => {
+            const next = ROUTES[index];
+            if (next) onNavigate(next.id);
+          }}
+        />
 
         <div className="ms-auto flex items-center gap-2">
           <span data-testid="engine-status" className="hidden items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground sm:inline-flex">
