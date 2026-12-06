@@ -77,11 +77,32 @@ export default function App() {
 
   return (
     <div className="min-h-svh pb-24">
+      <a
+        href="#main"
+        onClick={(event) => {
+          event.preventDefault();
+          const main = document.getElementById("main");
+          main?.focus();
+          main?.scrollIntoView({ block: "start" });
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-field focus:border focus:border-brand focus:bg-background focus:px-4 focus:text-sm focus:font-medium focus:text-foreground focus:outline-none focus:ring-2 focus:ring-ring/70 focus:ring-offset-2 focus:ring-offset-background"
+      >
+        پرش به محتوای اصلی
+      </a>
       <React.Suspense fallback={null}>
         <DataRain />
       </React.Suspense>
       <SiteHeader onNavigate={go} />
-      <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-16 pt-4 sm:px-6">
+      <BottomDock
+        ariaLabel="بخش‌ها"
+        items={ROUTES}
+        activeIndex={Math.max(0, ROUTES.findIndex((item) => item.id === route))}
+        onSelect={(index) => {
+          const next = ROUTES[index];
+          if (next) go(next.id);
+        }}
+      />
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 pb-16 pt-4 outline-none sm:px-6">
         <div key={route} className="page-enter">
           {route === "home" && <HomeView onNavigate={go} />}
           {route === "workspace" && <Workspace />}
@@ -103,15 +124,6 @@ export default function App() {
         </div>
       </main>
       <SiteFooter onNavigate={go} />
-      <BottomDock
-        ariaLabel="بخش‌ها"
-        items={ROUTES}
-        activeIndex={Math.max(0, ROUTES.findIndex((item) => item.id === route))}
-        onSelect={(index) => {
-          const next = ROUTES[index];
-          if (next) go(next.id);
-        }}
-      />
       <ApiKeyDialog />
     </div>
   );
@@ -131,7 +143,7 @@ function SiteHeader({ onNavigate }: { onNavigate: (route: Route) => void }) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/75 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4 sm:px-6">
+      <div className="mx-auto grid h-16 w-full max-w-6xl grid-cols-[auto_1fr_auto] items-center gap-3 px-4 sm:px-6">
         <a
           href="#/home"
           onClick={(event) => {
@@ -153,11 +165,13 @@ function SiteHeader({ onNavigate }: { onNavigate: (route: Route) => void }) {
           </span>
         </a>
 
-        <div className="ms-auto flex items-center gap-2">
-          <span data-testid="engine-status" className="hidden items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground sm:inline-flex">
+        <div className="hidden justify-center sm:flex">
+          <span data-testid="engine-status" className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground">
             <span className={cn("size-1.5 rounded-full", status.dot)} aria-hidden="true" />
             {status.text}
           </span>
+        </div>
+        <div className="flex items-center justify-self-end gap-2">
           <Button
             variant={health?.auth_mode === "key_required" && !apiKey ? "brand" : "outline"}
             size="sm"
@@ -199,7 +213,7 @@ function SiteFooter({ onNavigate }: { onNavigate: (route: Route) => void }) {
                   event.preventDefault();
                   onNavigate(item.id);
                 }}
-                className="min-h-8 content-center hover:text-foreground"
+                className="inline-flex min-h-11 items-center px-2 hover:text-foreground"
               >
                 {item.label}
               </a>

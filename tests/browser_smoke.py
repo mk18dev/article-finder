@@ -86,6 +86,30 @@ def assert_no_empty_controls(page, label: str) -> None:
         raise AssertionError(f"{label}: controls without text: {empties}")
 
 
+def assert_min_target_size(page, label: str) -> None:
+    """Every interactive control must offer at least a 44x44 hit area."""
+    small = page.evaluate(
+        """() => Array.from(
+            document.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')
+        )
+            .filter((el) => {
+                const rect = el.getBoundingClientRect();
+                if (!rect.width || !rect.height) return false;
+                if (rect.width <= 1 && rect.height <= 1) return false; // sr-only lint
+                return Math.min(rect.width, rect.height) < 43.5;
+            })
+            .map((el) => ({
+                tag: el.tagName,
+                w: Math.round(el.getBoundingClientRect().width),
+                h: Math.round(el.getBoundingClientRect().height),
+                name: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 32)
+            }))
+            .slice(0, 6)"""
+    )
+    if small:
+        raise AssertionError(f"{label}: controls under 44px: {small}")
+
+
 def assert_no_legacy_copy(page, label: str) -> None:
     text = page.locator("body").inner_text()
     for phrase in ("جزوه", "بر اساس جزوه", "طبق جزوه"):
@@ -383,6 +407,28 @@ def main() -> int:
                 raise AssertionError("the bottom dock should mark the current route")
             assert_no_empty_controls(page, "home")
             assert_no_horizontal_overflow(page, "home 390x844")
+            assert_min_target_size(page, "home 390x844")
+
+            # Keyboard entry: the skip link turns into a real 44px control and
+            # moves focus into <main>. Safari/WebKit skips links in the Tab
+            # order unless full keyboard access is on, so focus it directly there.
+            page.keyboard.press("Tab")
+            skip_link = page.locator('a[href="#main"]')
+            if not page.evaluate(
+                "() => document.activeElement === document.querySelector('a[href=\"#main\"]')"
+            ):
+                skip_link.focus()
+            if not page.evaluate(
+                "() => document.activeElement === document.querySelector('a[href=\"#main\"]')"
+            ):
+                raise AssertionError("the skip link could not take focus")
+            skip_box = skip_link.bounding_box() or {}
+            if skip_box.get("height", 0) < 44:
+                raise AssertionError(f"the skip link is not a 44px target: {skip_box}")
+            page.keyboard.press("Enter")
+            if page.evaluate("() => document.activeElement && document.activeElement.id") != "main":
+                raise AssertionError("the skip link did not move focus to <main>")
+            page.evaluate("() => window.scrollTo(0, 0)")
 
             # Measure the real initial payload before injecting axe-core.
             performance = page.evaluate("""() => {
@@ -502,6 +548,7 @@ def main() -> int:
             expect(error_list).to_contain_text("سرویس فراداده در دسترس نیست.")
 
             run_axe(page, "workspace results")
+            assert_min_target_size(page, "workspace results")
 
             # Key handling: Bearer header yes, URL/console/localStorage no.
             verify_calls = [item for item in calls if item["action"] == "verify_sources"]
@@ -563,6 +610,8 @@ def main() -> int:
             for width, height in RESPONSIVE_WIDTHS:
                 page.set_viewport_size({"width": width, "height": height})
                 assert_no_horizontal_overflow(page, f"deck {width}x{height}")
+            assert_min_target_size(page, "deck map")
+            run_axe(page, "deck map")
 
             if page_errors:
                 raise AssertionError("browser page errors: " + "; ".join(page_errors))

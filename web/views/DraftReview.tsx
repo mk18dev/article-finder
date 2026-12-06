@@ -148,7 +148,7 @@ export function DraftReview() {
                 </>
               ) : (
                 <div className="space-y-3 py-4 text-center">
-                  <FileText className="mx-auto size-6 text-muted-foreground" />
+                  <FileText className="mx-auto size-5 text-muted-foreground" />
                   <p className="text-xs text-muted-foreground">
                     بعد از بررسی، همین‌جا نسبت بخش‌های کامل و قواعد ردشده را می‌بینی.
                   </p>
