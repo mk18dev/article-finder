@@ -9,7 +9,6 @@ import { DECK, DECK_PHASES } from "@/lib/deck";
 import type { DeckStep } from "@/lib/deck";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fa } from "@/lib/utils";
-import { cssColorToRgbString } from "@/lib/css-color";
 import { Ring } from "@/components/ui-bits";
 import { Reveal } from "@/components/Reveal";
 import { useCountUp } from "@/lib/use-count-up";
@@ -95,9 +94,6 @@ const MIX_PERIODS = ["قدم‌ها", "دروازه‌ها"];
  */
 function DeckMixCard({ steps }: { steps: DeckStep[] }) {
   const [period, setPeriod] = React.useState<string>(MIX_PERIODS[0]);
-  const [accent, setAccent] = React.useState<string | undefined>(undefined);
-  const [width, setWidth] = React.useState(380);
-  const boxRef = React.useRef<HTMLDivElement | null>(null);
 
   const phases = React.useMemo(
     () => DECK_PHASES.filter((phase) => steps.some((step) => step.phase === phase)),
@@ -118,48 +114,26 @@ function DeckMixCard({ steps }: { steps: DeckStep[] }) {
   const total = series.reduce((sum, value) => sum + value, 0);
   const gatesPeriod = period === MIX_PERIODS[1];
 
-  React.useEffect(() => {
-    setAccent(cssColorToRgbString(getComputedStyle(document.documentElement).getPropertyValue("--brand")) ?? undefined);
-    const box = boxRef.current;
-    if (!box) return undefined;
-    const measure = () => {
-      const next = Math.max(280, Math.min(420, Math.floor(box.clientWidth)));
-      setWidth((current) => (Math.abs(current - next) > 2 ? next : current));
-    };
-    measure();
-    if (typeof ResizeObserver === "undefined") return undefined;
-    const observer = new ResizeObserver(measure);
-    observer.observe(box);
-    return () => observer.disconnect();
-  }, []);
-
   return (
-    <div ref={boxRef} className="chart-frame flex justify-center">
-      <React.Suspense
-        fallback={<Skeleton style={{ width, height: (width * 696) / 540 }} className="rounded-surface" shimmer />}
-      >
-        <PeakChart
-          width={width}
-          accent={accent}
-          data={series}
-          labels={phases}
-          value={total}
-          valueSuffix={gatesPeriod ? "ارجاع" : "قدم"}
-          title={gatesPeriod ? "ارجاع دروازه در هر فاز" : "قدم‌ها در هر فاز"}
-          caption={`${fa(steps.length)} قدم روی ${fa(phases.length)} فاز نقشه`}
-          updatedText="از داده‌ی مخزن"
-          trend="none"
-          periods={MIX_PERIODS}
-          period={period}
-          onPeriodChange={setPeriod}
-          font='"Vazirmatn Variable", "Vazirmatn", sans-serif'
-        />
-      </React.Suspense>
-    </div>
+    <React.Suspense fallback={<Skeleton className="h-72 rounded-surface" shimmer />}>
+      <PeakChart
+        data={series}
+        labels={phases}
+        value={total}
+        valueSuffix={gatesPeriod ? "ارجاع" : "قدم"}
+        title={gatesPeriod ? "ارجاع دروازه در هر فاز" : "قدم‌ها در هر فاز"}
+        caption={`${fa(total)} ${gatesPeriod ? "ارجاع به دروازه" : "قدم"} روی ${fa(phases.length)} فاز نقشه`}
+        updatedText="از دادهٔ مخزن"
+        periods={MIX_PERIODS}
+        period={period}
+        onPeriodChange={setPeriod}
+      />
+    </React.Suspense>
   );
 }
 
-export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void }) {  const steps = DECK.filter((item) => item.step !== null);
+export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void }) {
+  const steps = DECK.filter((item) => item.step !== null);
   const chapterOne = steps.filter((item) => item.chapter === 1).length;
   const chapterTwo = steps.filter((item) => item.chapter === 2).length;
 
@@ -404,13 +378,13 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center gap-3 rounded-field border border-border bg-secondary/40 p-3">
-              <BookOpenText className="size-5 text-brand" />
+              <BookOpenText className="size-5 shrink-0 text-brand" />
               <p className="text-xs text-muted-foreground">
                 فایل را از دستگاه خودت باز کن؛ پیش‌نمایش در مرورگر می‌ماند و جایی آپلود نمی‌شود.
               </p>
             </div>
             <div className="flex items-center gap-3 rounded-field border border-border bg-secondary/40 p-3">
-              <Gauge className="size-5 text-brand" />
+              <Gauge className="size-5 shrink-0 text-brand" />
               <p className="text-xs text-muted-foreground">
                 برای مقاله‌ی DOI‌دار، وضعیت دسترسی آزاد و پیوندهای رسمی را هم نشان می‌دهد.
               </p>
