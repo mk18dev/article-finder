@@ -7,7 +7,7 @@ All notable changes to this skill and web app. Format: [Keep a Changelog](https:
 ### Visual pass: rain, the bottom dock and one control set
 - The page background is now a full-viewport canvas rain (`web/components/ui/data-rain.tsx`): three layers on separate canvases, colours resolved from `--brand` at runtime, `aria-hidden`, paused under `prefers-reduced-motion`, and loaded as its own chunk behind `React.lazy`.
 - Navigation left the header for `web/components/ui/bottom-dock.tsx`: a floating tab bar with equal air on both sides (it never hugs the screen edge), a highlight that slides between six icon-plus-label tabs, `aria-current="page"` on the live route, a full `aria-label` on every link, and room for the phone safe area. The header keeps only the wordmark, the service status and the key button; the old header pill bar and the scrolling mobile rail are gone.
-- Every button now comes from one flat set (`web/components/ui/button.tsx`): a 1px line instead of a floating shadow, the same radius as the fields, a filled `brand` variant reserved for the one primary action of a view, a 1px inward press, a visible focus ring, and a 44px minimum height (`sm` and `md` are 44px, `lg` is 48px).
+- Every primary and secondary action renders through one flat `Button` set (`web/components/ui/button.tsx`): a 1px line instead of a floating shadow, the same radius as the fields, a filled `brand` variant reserved for the one primary action of a view, a 1px inward press, a visible focus ring, and a 44px minimum height (`sm` and `md` are 44px, `lg` is 48px). Chips and toast actions keep the same radius, line and 44px height.
 - Icons are normalised to two sizes, 16px in text rows and 20px in the dock and feature marks, all at stroke 1.5; only the 20px brand glyph in the header keeps stroke 2, and the ring graphics stay as data artwork.
 - The deck page's per-step mark was an icon-only 28px circle with no text in the DOM, so it rendered as a blank button; it is now a labelled chip ("مرور کردم" / "مرور شد") with the same 16px icon scale. The phase filters and the search field grew to 44px with it.
 - The home page's `peak-chart` card was rebuilt inside the design system: one bar per phase (deck steps or gate references, read from `lib/deck.ts`), a total in Persian digits, and a two-button period switch that uses the shared `Button` with `aria-pressed`. The hand-drawn SVG, the hex/rgba palette and the `ResizeObserver` are gone.
@@ -27,7 +27,7 @@ All notable changes to this skill and web app. Format: [Keep a Changelog](https:
 
 - `Field` now generates a control id and binds its label, which clears every `select-name` violation on the workspace form.
 - `Progress` exposes an accessible name, file inputs are labelled, the upload dropzone no longer nests a focusable input inside `role="button"`, and scrollable code blocks take focus.
-- axe-core (WCAG 2.2 AA tags) reports 0 violations on all six routes at 390px and 1440px in Chromium, Firefox and WebKit; text/background token pairs measure 5.4:1–18.8:1.
+- axe-core (WCAG 2.2 AA tags) reports 0 violations on all six routes at 390px and 1440px, and the three-engine browser suite now audits home, workspace, the deck map, the draft view, the PDF studio and the help page on every run.
 
 ### Dashboard identity, sharing and SEO
 
