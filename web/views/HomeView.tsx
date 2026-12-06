@@ -169,7 +169,7 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
         <div className="relative grid items-center gap-8 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <p className="reveal inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/10 px-3 py-1 text-xs text-brand">
-              <Sparkles className="size-3.5" />
+              <Sparkles className="size-4" />
               نسخه‌ی {fa("1.1")} — داشبورد اعتبارسنجی منابع
             </p>
             <h1 className="reveal reveal-2 mt-4 text-2xl sm:text-5xl">
@@ -244,7 +244,7 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
                   ))}
                 </ul>
                 <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <CheckCircle2 className="size-3.5 text-success" />
+                  <CheckCircle2 className="size-4 text-success" />
                   هر یازده دروازه = پروندهٔ شواهد کامل
                 </p>
                 <p className="text-xs text-muted-foreground">

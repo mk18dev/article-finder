@@ -336,20 +336,9 @@
     transform: var(--press);
   }
 
-  /* نوار فعال ناوبری. */
-  .nav-active {
-    position: relative;
-  }
-
-  .nav-active::after {
-    content: "";
-    position: absolute;
-    inset-inline: 0.75rem;
-    bottom: 0.25rem;
-    height: 2px;
-    border-radius: 999px;
-    background: var(--brand);
-    animation: nav-line 200ms var(--motion-ease) both;
+  /* داک پایین: از لبه‌های صفحه فاصله دارد و ارتفاع نوار پایین گوشی را هم حساب می‌کند. */
+  .dock-wrap {
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
   }
 
   .overlay-in {
@@ -385,10 +374,6 @@
 
   .no-scrollbar::-webkit-scrollbar {
     display: none;
-  }
-
-  .nav-rail {
-    mask-image: linear-gradient(to left, black calc(100% - 24px), transparent);
   }
 
   .toast-stack {
@@ -451,26 +436,6 @@
     min-width: 0;
     max-width: 100%;
   }
-
-  /* نوار نور ناوبری: نشانی روی آیتم فعال و هاله‌ی رو به پایین. */
-  .limelight-bar {
-    background: var(--brand);
-    box-shadow:
-      0 0 0 1px color-mix(in oklch, var(--brand) 35%, transparent),
-      0 12px 28px -6px color-mix(in oklch, var(--brand) 55%, transparent);
-  }
-
-  .limelight-cone {
-    inset-inline: -30%;
-    height: 3.5rem;
-    width: 160%;
-    clip-path: polygon(5% 100%, 25% 0, 75% 0, 95% 100%);
-    background: linear-gradient(
-      to bottom,
-      color-mix(in oklch, var(--brand) 25%, transparent),
-      transparent
-    );
-  }
 }
 
 @keyframes sheen {
@@ -486,11 +451,6 @@
 @keyframes page-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes nav-line {
-  from { transform: scaleX(0.4); opacity: 0; }
-  to { transform: scaleX(1); opacity: 1; }
 }
 
 @keyframes overlay-in {

@@ -77,7 +77,7 @@ export function EvidenceFields({
                 )}
                 aria-pressed={active}
               >
-                <option.icon className="size-3.5" />
+                <option.icon className="size-4" />
                 {option.label}
               </button>
             );

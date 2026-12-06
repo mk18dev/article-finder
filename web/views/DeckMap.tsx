@@ -116,7 +116,7 @@ export function DeckMap() {
             </Field>
             <div>
               <p className="mb-1.5 flex items-center gap-1.5 text-sm font-medium">
-                <Filter className="size-3.5" />
+                <Filter className="size-4" />
                 مرحله
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -186,15 +186,19 @@ export function DeckMap() {
                       type="button"
                       onClick={() => toggle(item.page)}
                       aria-pressed={isDone}
-                      aria-label={isDone ? `برداشتن علامت صفحه ${fa(item.page)}` : `علامت‌گذاری صفحه ${fa(item.page)}`}
                       className={cn(
-                        "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border transition-colors",
+                        "mt-0.5 flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors",
                         isDone
                           ? "border-success bg-success/15 text-success"
-                          : "border-input text-muted-foreground hover:bg-accent",
+                          : "border-input text-muted-foreground hover:bg-accent hover:text-foreground",
                       )}
                     >
-                      {isDone ? <Check className="size-3.5" strokeWidth={2.5} /> : <CircleDashed className="size-3.5" />}
+                      {isDone ? (
+                        <Check className="size-4" strokeWidth={2} />
+                      ) : (
+                        <CircleDashed className="size-4" strokeWidth={1.5} />
+                      )}
+                      <span>{isDone ? "مرور شد" : "مرور کردم"}</span>
                     </button>
                     <button
                       type="button"
@@ -266,13 +270,13 @@ export function DeckMap() {
           <div className="space-y-4 text-sm">
             <p className="text-muted-foreground">{selected.description}</p>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <BookOpen className="size-3.5" />
+              <BookOpen className="size-4" />
               فصل {fa(selected.chapter === 0 ? "پیش‌درآمد" : selected.chapter)}
             </div>
             {selected.gates.length > 0 ? (
               <div className="space-y-2">
                 <p className="flex items-center gap-1.5 text-xs font-medium">
-                  <ShieldCheck className="size-3.5 text-brand" />
+                  <ShieldCheck className="size-4 text-brand" />
                   دروازه‌های مرتبط
                 </p>
                 <ul className="space-y-2">
@@ -302,7 +306,7 @@ export function DeckMap() {
               className="inline-flex min-h-11 items-center gap-1.5 text-xs text-brand hover:underline"
             >
               رفتن به کارگاه
-              <ArrowLeft className="size-3.5" />
+              <ArrowLeft className="size-4" />
             </a>
           </div>
         )}

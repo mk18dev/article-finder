@@ -76,7 +76,7 @@ export function FileUpload({ accept, multiple = true, maxSize, onFiles, hint, cl
                 onClick={() => { const next = files.filter((_, j) => j !== i); setFiles(next); onFiles?.(next); }}
                 className="cursor-pointer rounded p-0.5 text-muted-foreground hover:text-foreground"
               >
-                <X className="size-3.5" />
+                <X className="size-4" />
               </button>
             </li>
           ))}
