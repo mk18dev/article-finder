@@ -613,6 +613,14 @@ def main() -> int:
             assert_min_target_size(page, "deck map")
             run_axe(page, "deck map")
 
+            # The remaining static routes take the same audit, so the six-route
+            # accessibility claim is backed by the suite rather than by hand.
+            for route in ("draft", "pdf", "help"):
+                page.evaluate(f"() => {{ window.location.hash = '#/{route}'; }}")
+                page.wait_for_load_state("networkidle")
+                page.wait_for_timeout(800)
+                run_axe(page, route)
+
             if page_errors:
                 raise AssertionError("browser page errors: " + "; ".join(page_errors))
 
