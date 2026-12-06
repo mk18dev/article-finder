@@ -42,7 +42,9 @@ export function ToastProvider({ children, max = 3, position = "bottom-start" }: 
     return id;
   }, [dismiss, max]);
 
-  const pos = { "bottom-start": "bottom-4 start-4", "bottom-end": "bottom-4 end-4", "top-start": "top-4 start-4", "top-end": "top-4 end-4" }[position];
+  // Toasts sit above the floating dock (12px inset + 54px tab + 8px air), so a
+  // notification never covers a navigation tab.
+  const pos = { "bottom-start": "bottom-24 start-4", "bottom-end": "bottom-24 end-4", "top-start": "top-20 start-4", "top-end": "top-20 end-4" }[position];
   const fromTop = position.startsWith("top");
 
   return (
@@ -51,7 +53,7 @@ export function ToastProvider({ children, max = 3, position = "bottom-start" }: 
       <div className={cn("toast-stack pointer-events-none fixed flex flex-col gap-2", pos, fromTop ? "" : "flex-col-reverse")}>
         {items.map((t) => <ToastCard key={t.id} toast={t} onClose={() => dismiss(t.id)} />)}
         {items.length > 1 && (
-          <button type="button" onClick={dismissAll} className="pointer-events-auto self-end rounded-md px-2 py-1 text-xs text-muted-foreground hover:text-foreground">
+          <button type="button" onClick={dismissAll} className="pointer-events-auto inline-flex min-h-11 items-center self-end rounded-field px-3 text-xs text-muted-foreground hover:text-foreground">
             بستن همه ({fa(items.length)})
           </button>
         )}
@@ -81,19 +83,19 @@ export function ToastCard({ toast, onClose, className }: { toast: Omit<Toast, "i
       )}
     >
       <span className={cn("mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full", toast.variant === "error" ? "bg-destructive text-white" : "bg-foreground text-background")}>
-        <Icon className="size-3" />
+        <Icon className="size-4" />
       </span>
       <div className="min-w-0 flex-1 text-sm">
         <p className="font-medium">{toast.title}</p>
         {toast.description && <p className="text-xs text-muted-foreground">{toast.description}</p>}
       </div>
       {toast.action && (
-        <button type="button" onClick={() => { toast.action?.onClick(); onClose?.(); }} className="cursor-pointer rounded-md border border-border px-2 py-1 text-xs transition-colors hover:bg-accent">
+        <button type="button" onClick={() => { toast.action?.onClick(); onClose?.(); }} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-field border border-border px-3 text-xs transition-colors hover:bg-accent">
           {toast.action.label}
         </button>
       )}
       {onClose && (
-        <button type="button" aria-label="بستن" onClick={onClose} className="-me-1 cursor-pointer rounded p-1 text-muted-foreground hover:text-foreground">
+        <button type="button" aria-label="بستن" onClick={onClose} className="-me-2 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-field text-muted-foreground hover:text-foreground">
           <X className="size-4" />
         </button>
       )}

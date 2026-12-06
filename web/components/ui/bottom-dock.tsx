@@ -70,8 +70,8 @@ export function BottomDock({ items, activeIndex, onSelect, ariaLabel, className 
               href={`#/${item.id}`}
               aria-label={item.label}
               aria-current={active ? "page" : undefined}
-              title={item.label}
               onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                 event.preventDefault();
                 onSelect(index);
               }}

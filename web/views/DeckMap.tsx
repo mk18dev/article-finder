@@ -127,7 +127,7 @@ export function DeckMap() {
                     onClick={() => setPhase(item)}
                     aria-pressed={phase === item}
                     className={cn(
-                      "min-h-9 rounded-full border px-3 text-xs transition-colors",
+                      "min-h-11 rounded-full border px-3 text-xs transition-colors",
                       phase === item
                         ? "border-brand/40 bg-brand/10 text-brand"
                         : "border-border text-muted-foreground hover:bg-accent",
@@ -187,7 +187,7 @@ export function DeckMap() {
                       onClick={() => toggle(item.page)}
                       aria-pressed={isDone}
                       className={cn(
-                        "mt-0.5 flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors",
+                        "mt-0.5 flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs transition-colors",
                         isDone
                           ? "border-success bg-success/15 text-success"
                           : "border-input text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -210,7 +210,7 @@ export function DeckMap() {
                           {item.step ? `قدم ${fa(item.step)}` : `صفحه ${fa(item.page)}`}
                         </span>
                         {item.step && (
-                          <span className="text-xs text-muted-foreground/70">• ص {fa(item.page)}</span>
+                          <span className="text-xs text-muted-foreground">• ص {fa(item.page)}</span>
                         )}
                       </span>
                       <span className="mt-0.5 block text-sm font-medium">{item.title}</span>
