@@ -10,7 +10,7 @@ import { DeckMap } from "@/views/DeckMap";
 import { DraftReview } from "@/views/DraftReview";
 import { HelpView } from "@/views/HelpView";
 import { Skeleton } from "@/components/ui/skeleton";
-import { LimelightNav } from "@/components/ui/limelight-nav";
+import { BottomDock } from "@/components/ui/bottom-dock";
 import { useWorkspace } from "@/lib/workspace";
 import { cn, fa } from "@/lib/utils";
 import {
@@ -36,13 +36,18 @@ const PdfStudio = React.lazy(() =>
   import("@/views/PdfStudio").then((module) => ({ default: module.PdfStudio })),
 );
 
-const ROUTES: { id: Route; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: "home", label: "خانه", icon: House },
-  { id: "workspace", label: "کارگاه منابع", icon: FlaskConical },
-  { id: "deck", label: "نقشه‌ی گام‌ها", icon: Map },
-  { id: "draft", label: "بررسی پیش‌نویس", icon: FileSearch },
-  { id: "pdf", label: "استودیوی PDF", icon: BookOpenText },
-  { id: "help", label: "راهنما", icon: CircleHelp },
+const ROUTES: {
+  id: Route;
+  label: string;
+  shortLabel: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { id: "home", label: "خانه", shortLabel: "خانه", icon: House },
+  { id: "workspace", label: "کارگاه منابع", shortLabel: "کارگاه", icon: FlaskConical },
+  { id: "deck", label: "نقشه‌ی گام‌ها", shortLabel: "نقشه", icon: Map },
+  { id: "draft", label: "بررسی پیش‌نویس", shortLabel: "بررسی", icon: FileSearch },
+  { id: "pdf", label: "استودیوی PDF", shortLabel: "PDF", icon: BookOpenText },
+  { id: "help", label: "راهنما", shortLabel: "راهنما", icon: CircleHelp },
 ];
 
 // Read once at module load so rendering stays pure.
@@ -71,11 +76,11 @@ export default function App() {
   }, []);
 
   return (
-    <div className="min-h-svh">
+    <div className="min-h-svh pb-24">
       <React.Suspense fallback={null}>
         <DataRain />
       </React.Suspense>
-      <SiteHeader route={route} onNavigate={go} />
+      <SiteHeader onNavigate={go} />
       <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-16 pt-4 sm:px-6">
         <div key={route} className="page-enter">
           {route === "home" && <HomeView onNavigate={go} />}
@@ -98,12 +103,21 @@ export default function App() {
         </div>
       </main>
       <SiteFooter onNavigate={go} />
+      <BottomDock
+        ariaLabel="بخش‌ها"
+        items={ROUTES}
+        activeIndex={Math.max(0, ROUTES.findIndex((item) => item.id === route))}
+        onSelect={(index) => {
+          const next = ROUTES[index];
+          if (next) go(next.id);
+        }}
+      />
       <ApiKeyDialog />
     </div>
   );
 }
 
-function SiteHeader({ route, onNavigate }: { route: Route; onNavigate: (route: Route) => void }) {
+function SiteHeader({ onNavigate }: { onNavigate: (route: Route) => void }) {
   const { health, healthError, setKeyDialogOpen, apiKey } = useWorkspace();
   const status = healthError
     ? { dot: "bg-destructive", text: "سرویس در دسترس نیست" }
@@ -128,7 +142,7 @@ function SiteHeader({ route, onNavigate }: { route: Route; onNavigate: (route: R
           aria-label="Article Finder، خانه"
         >
           <span className="relative flex size-9 shrink-0 items-center justify-center rounded-field bg-brand text-brand-foreground">
-            <SearchCode className="size-4.5" strokeWidth={2} />
+            <SearchCode className="size-5" strokeWidth={2} />
             <span className="pulse-ring absolute inset-0 rounded-field border border-brand" aria-hidden="true" />
           </span>
           <span className="min-w-0">
@@ -138,21 +152,6 @@ function SiteHeader({ route, onNavigate }: { route: Route; onNavigate: (route: R
             <span className="mt-0.5 block text-xs text-muted-foreground">کارگاه پژوهش شواهد‌محور</span>
           </span>
         </a>
-
-        <LimelightNav
-          ariaLabel="بخش‌ها"
-          className="max-md:hidden"
-          items={ROUTES.map((item) => ({
-            id: item.id,
-            icon: item.icon,
-            label: item.label,
-          }))}
-          activeIndex={Math.max(0, ROUTES.findIndex((item) => item.id === route))}
-          onTabChange={(index) => {
-            const next = ROUTES[index];
-            if (next) onNavigate(next.id);
-          }}
-        />
 
         <div className="ms-auto flex items-center gap-2">
           <span data-testid="engine-status" className="hidden items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground sm:inline-flex">
@@ -165,31 +164,10 @@ function SiteHeader({ route, onNavigate }: { route: Route; onNavigate: (route: R
             onClick={() => setKeyDialogOpen(true)}
             className="min-h-11"
           >
-            <KeyRound className="size-3.5" />
+            <KeyRound className="size-4" />
             {apiKey ? "کلید ذخیره شد" : "کلید دسترسی"}
           </Button>
         </div>
-      </div>
-
-      <div className="nav-rail no-scrollbar flex gap-1 overflow-x-auto border-t border-border px-2 pb-2 pt-1.5 md:hidden">
-        {ROUTES.map((item) => (
-          <a
-            key={item.id}
-            href={`#/${item.id}`}
-            onClick={(event) => {
-              event.preventDefault();
-              onNavigate(item.id);
-            }}
-            aria-current={route === item.id ? "page" : undefined}
-            className={cn(
-              "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-control px-3 text-xs",
-              route === item.id ? "nav-active bg-accent font-semibold" : "text-muted-foreground",
-            )}
-          >
-            <item.icon className="size-3.5" />
-            {item.label}
-          </a>
-        ))}
       </div>
     </header>
   );
@@ -230,7 +208,7 @@ function SiteFooter({ onNavigate }: { onNavigate: (route: Route) => void }) {
         </div>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="size-3.5 text-success" />
+            <ShieldCheck className="size-4 text-success" />
             نسخه‌ی {fa(health?.version ?? "1.1.0")} · خروجی‌ها همیشه از سرور خوانده می‌شوند
           </span>
           <span dir="ltr" className="tabular-nums">

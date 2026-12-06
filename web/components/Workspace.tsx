@@ -293,7 +293,7 @@ function DiscoveryStep() {
             >
               <div className="flex items-start justify-between gap-3">
                 <span className={cn("mt-0.5 flex size-6 items-center justify-center rounded-full border text-xs", active ? "border-brand bg-brand text-brand-foreground" : "border-input text-muted-foreground")}>
-                  {active ? <CheckCircle2 className="size-3.5" /> : fa(index + 1)}
+                  {active ? <CheckCircle2 className="size-4" /> : fa(index + 1)}
                 </span>
                 <Badge variant={active ? "brand" : "outline"}>{candidate.type || "نوع نامشخص"}</Badge>
               </div>
@@ -653,7 +653,7 @@ function ResultsStep() {
                       rel="noreferrer noopener"
                       className="inline-flex min-h-11 items-center gap-1.5 rounded-control border border-input px-3 text-xs text-muted-foreground hover:bg-accent"
                     >
-                      <ExternalLink className="size-3.5" />
+                      <ExternalLink className="size-4" />
                       صفحه‌ی DOI
                     </a>
                   </div>

@@ -300,7 +300,7 @@ function CheckRow({
                   : "border-border text-muted-foreground hover:bg-accent",
               )}
             >
-              <Check className="size-3.5" />
+              <Check className="size-4" />
             </button>
             <button
               type="button"
@@ -314,7 +314,7 @@ function CheckRow({
                   : "border-border text-muted-foreground hover:bg-accent",
               )}
             >
-              <X className="size-3.5" />
+              <X className="size-4" />
             </button>
             <button
               type="button"

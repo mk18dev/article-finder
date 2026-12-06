@@ -70,6 +70,22 @@ def run_axe(page, label: str) -> None:
         )
 
 
+def assert_no_empty_controls(page, label: str) -> None:
+    """No visible control may render with zero text: an icon-only circle reads as a blank button."""
+    empties = page.evaluate(
+        """() => Array.from(document.querySelectorAll('main button, main a[href]'))
+            .filter((el) => {
+                const rect = el.getBoundingClientRect();
+                if (!rect.width || !rect.height) return false;
+                return !(el.textContent || '').trim();
+            })
+            .map((el) => el.getAttribute('aria-label') || String(el.className))
+            .slice(0, 5)"""
+    )
+    if empties:
+        raise AssertionError(f"{label}: controls without text: {empties}")
+
+
 def assert_no_legacy_copy(page, label: str) -> None:
     text = page.locator("body").inner_text()
     for phrase in ("جزوه", "بر اساس جزوه", "طبق جزوه"):
@@ -354,12 +370,18 @@ def main() -> int:
             expect(stats.nth(2)).to_have_text("۶۰", timeout=5_000)
             assert_motion_is_alive(page, "home")
 
-            # Mobile: the status pill is hidden below the sm breakpoint; the nav row is visible.
+            # Mobile: the status pill is hidden below the sm breakpoint; the bottom dock carries the routes.
             status_pill = page.locator('[data-testid="engine-status"]')
             if status_pill.is_visible():
                 raise AssertionError("engine-status should be hidden at 390px")
-            assert page.locator('header nav[aria-label="بخش‌ها"]').is_hidden()
-            assert page.locator('header a[aria-current="page"]').last.is_visible()
+            dock = page.locator('nav[aria-label="بخش‌ها"]')
+            if not dock.is_visible():
+                raise AssertionError("the bottom dock should stay visible at 390px")
+            if dock.locator("a").count() != 6:
+                raise AssertionError("the bottom dock should carry all six routes")
+            if not dock.locator('a[aria-current="page"]').is_visible():
+                raise AssertionError("the bottom dock should mark the current route")
+            assert_no_empty_controls(page, "home")
             assert_no_horizontal_overflow(page, "home 390x844")
 
             # Measure the real initial payload before injecting axe-core.
@@ -537,6 +559,7 @@ def main() -> int:
             expect(deck_heading).to_contain_text("۵۳")
             expect(deck_heading).to_contain_text("قدم")
             assert_no_legacy_copy(page, "deck")
+            assert_no_empty_controls(page, "deck")
             for width, height in RESPONSIVE_WIDTHS:
                 page.set_viewport_size({"width": width, "height": height})
                 assert_no_horizontal_overflow(page, f"deck {width}x{height}")

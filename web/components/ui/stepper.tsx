@@ -27,7 +27,7 @@ export function Stepper({ steps, current, orientation = "horizontal", className 
               !done && !active && "border border-border text-muted-foreground",
             )}
           >
-            {done ? <Check className="size-3.5" /> : fa(i + 1)}
+            {done ? <Check className="size-4" /> : fa(i + 1)}
           </span>
         );
         const text = (

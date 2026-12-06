@@ -402,7 +402,7 @@ function OpenAccessCard() {
                       rel="noreferrer noopener"
                       className="group flex items-start gap-2 rounded-field border border-border p-2.5 transition-colors hover:border-brand/40 hover:bg-accent/40"
                     >
-                      <ExternalLink className="mt-0.5 size-3.5 shrink-0 text-brand" />
+                      <ExternalLink className="mt-0.5 size-4 shrink-0 text-brand" />
                       <span className="min-w-0">
                         <span className="block text-xs font-medium">{link.label}</span>
                         <span dir="ltr" className="mt-0.5 block truncate text-xs text-muted-foreground">
@@ -424,11 +424,11 @@ function OpenAccessCard() {
         )}
 
         <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-          <ShieldCheck className="mt-1 size-3.5 shrink-0 text-success" />
+          <ShieldCheck className="mt-1 size-4 shrink-0 text-success" />
           OpenAlex فقط پیوند و مجوز را می‌گوید؛ حق استفاده را نمی‌سازد.
         </p>
         <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-          <FileWarning className="mt-1 size-3.5 shrink-0 text-warning" />
+          <FileWarning className="mt-1 size-4 shrink-0 text-warning" />
           اگر پیوند ناشر پول خواست، از مسیر کتابخانه یا بین‌کتابخانه‌ای استفاده کن.
         </p>
       </CardContent>

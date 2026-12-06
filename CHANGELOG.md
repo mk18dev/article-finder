@@ -4,9 +4,12 @@ All notable changes to this skill and web app. Format: [Keep a Changelog](https:
 
 ## [Unreleased]
 
-### Visual pass: rain, limelight tabs and the path card
+### Visual pass: rain, the bottom dock and one control set
 - The page background is now a full-viewport canvas rain (`web/components/ui/data-rain.tsx`): three layers on separate canvases, colours resolved from `--brand` at runtime, `aria-hidden`, paused under `prefers-reduced-motion`, and loaded as its own chunk behind `React.lazy`.
-- The header navigation is `web/components/ui/limelight-nav.tsx`: one measured pill bar that slides under the active route, `aria-current="page"` on the live link, `aria-label` on every link (so icon-only sizes still have a name), and labels that appear from `lg` up. The mobile route rail keeps its labels.
+- Navigation left the header for `web/components/ui/bottom-dock.tsx`: a floating tab bar with equal air on both sides (it never hugs the screen edge), a highlight that slides between six icon-plus-label tabs, `aria-current="page"` on the live route, a full `aria-label` on every link, and room for the phone safe area. The header keeps only the wordmark, the service status and the key button; the old header pill bar and the scrolling mobile rail are gone.
+- Every button now comes from one flat set (`web/components/ui/button.tsx`): a 1px line instead of a floating shadow, the same radius as the fields, a filled `brand` variant reserved for the one primary action of a view, a 1px inward press, and a visible focus ring.
+- Icons are normalised to two sizes, 16px in text rows and 20px in the dock and feature marks, all at stroke 1.5 except the 24px wordmark glyph. The `size-3.5` and `size-4.5` outliers are gone.
+- The deck page's per-step mark was an icon-only 28px circle with no text in the DOM, so it rendered as a blank button; it is now a labelled chip ("مرور کردم" / "مرور شد") with the same 16px icon scale.
 - The home page gains a `peak-chart` card: the curve is drawn from `lib/deck.ts` — deck steps or gate references per phase — and the headline is the real step count (۵۳), never illustrative data. The card renders after first paint and keeps its measured width from a `ResizeObserver`.
 - Native `select` option lists take the popover surface and foreground tokens, so the small pickers no longer open as an empty white box on Windows.
 - The workspace route gains the missing `h1`, and the stats, hero and footer spacing were re-checked at 390px and 1440px.

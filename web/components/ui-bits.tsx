@@ -78,20 +78,20 @@ export function StatusIcon({ status, className }: { status: GateStatus | "unknow
   if (status === true) {
     return (
       <span className={cn("flex size-6 items-center justify-center rounded-full bg-success/15 text-success", className)}>
-        <Check className="size-3.5" strokeWidth={2.5} />
+        <Check className="size-4" strokeWidth={2.5} />
       </span>
     );
   }
   if (status === false) {
     return (
       <span className={cn("flex size-6 items-center justify-center rounded-full bg-destructive/15 text-destructive", className)}>
-        <X className="size-3.5" strokeWidth={2.5} />
+        <X className="size-4" strokeWidth={2.5} />
       </span>
     );
   }
   return (
     <span className={cn("flex size-6 items-center justify-center rounded-full bg-warning/10 text-warning", className)}>
-      {status === "unknown" ? <Minus className="size-3.5" strokeWidth={2.5} /> : <span className="text-xs font-bold">؟</span>}
+      {status === "unknown" ? <Minus className="size-4" strokeWidth={2.5} /> : <span className="text-xs font-bold">؟</span>}
     </span>
   );
 }
