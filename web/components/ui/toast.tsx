@@ -94,7 +94,7 @@ export function ToastCard({ toast, onClose, className }: { toast: Omit<Toast, "i
       )}
       {onClose && (
         <button type="button" aria-label="بستن" onClick={onClose} className="-me-1 cursor-pointer rounded p-1 text-muted-foreground hover:text-foreground">
-          <X className="size-3.5" />
+          <X className="size-4" />
         </button>
       )}
     </div>
