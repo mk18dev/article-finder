@@ -9,8 +9,11 @@ import { Workspace } from "@/components/Workspace";
 import { DeckMap } from "@/views/DeckMap";
 import { DraftReview } from "@/views/DraftReview";
 import { HelpView } from "@/views/HelpView";
-import { Skeleton } from "@/components/ui/skeleton";
+import { BootScreen } from "@/components/ui/boot-screen";
+import { Emblem } from "@/components/ui/brand";
 import { BottomDock } from "@/components/ui/bottom-dock";
+import { SegmentedNav } from "@/components/ui/segmented-nav";
+import { PdfStudio } from "@/views/PdfStudio";
 import { useWorkspace } from "@/lib/workspace";
 import { cn, fa } from "@/lib/utils";
 import {
@@ -21,20 +24,14 @@ import {
   House,
   KeyRound,
   Map,
-  SearchCode,
   ShieldCheck,
   Sparkles,
 } from "@/components/icons";
 
 type Route = "home" | "workspace" | "deck" | "draft" | "pdf" | "help";
 
-// The particle field is decorative and expensive; it loads after first paint.
+// The PDF engine is heavy; it downloads only when a file is picked (see lib/pdf).
 const DataRain = React.lazy(() => import("@/components/ui/data-rain"));
-
-// The PDF engine is heavy; it only downloads when the studio is opened.
-const PdfStudio = React.lazy(() =>
-  import("@/views/PdfStudio").then((module) => ({ default: module.PdfStudio })),
-);
 
 const ROUTES: {
   id: Route;
@@ -76,7 +73,8 @@ export default function App() {
   }, []);
 
   return (
-    <div className="min-h-svh pb-24">
+    <div className="min-h-svh pb-24 lg:pb-0">
+      <BootScreen />
       <a
         href="#main"
         onClick={(event) => {
@@ -92,8 +90,9 @@ export default function App() {
       <React.Suspense fallback={null}>
         <DataRain />
       </React.Suspense>
-      <SiteHeader onNavigate={go} />
+      <SiteHeader route={route} onNavigate={go} />
       <BottomDock
+        className="lg:hidden"
         ariaLabel="بخش‌ها"
         items={ROUTES}
         activeIndex={Math.max(0, ROUTES.findIndex((item) => item.id === route))}
@@ -108,18 +107,7 @@ export default function App() {
           {route === "workspace" && <Workspace />}
           {route === "deck" && <DeckMap />}
           {route === "draft" && <DraftReview />}
-          {route === "pdf" && (
-            <React.Suspense
-              fallback={
-                <div className="space-y-4">
-                  <Skeleton className="h-9 w-64" />
-                  <Skeleton className="h-96 w-full rounded-surface" shimmer />
-                </div>
-              }
-            >
-              <PdfStudio />
-            </React.Suspense>
-          )}
+          {route === "pdf" && <PdfStudio />}
           {route === "help" && <HelpView onNavigate={go} />}
         </div>
       </main>
@@ -129,61 +117,125 @@ export default function App() {
   );
 }
 
-function SiteHeader({ onNavigate }: { onNavigate: (route: Route) => void }) {
+function SiteHeader({ route, onNavigate }: { route: Route; onNavigate: (next: Route) => void }) {
   const { health, healthError, setKeyDialogOpen, apiKey } = useWorkspace();
+  const needsKey = health?.auth_mode === "key_required" && !apiKey;
   const status = healthError
     ? { dot: "bg-destructive", text: "سرویس در دسترس نیست" }
     : health?.auth_mode === "misconfigured"
       ? { dot: "bg-destructive", text: "کلید سرور تنظیم نشده" }
-      : health?.auth_mode === "key_required" && !apiKey
+      : needsKey
         ? { dot: "bg-warning", text: "کلید لازم است" }
         : health
           ? { dot: "bg-success status-dot", text: "سرویس آماده است" }
           : { dot: "bg-muted-foreground", text: "در حال بررسی…" };
+  const activeIndex = Math.max(0, ROUTES.findIndex((item) => item.id === route));
+  const goHome = (event: React.MouseEvent) => {
+    event.preventDefault();
+    onNavigate("home");
+  };
+  const openKey = () => setKeyDialogOpen(true);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/75 backdrop-blur-xl">
-      <div className="mx-auto grid h-16 w-full max-w-6xl grid-cols-[auto_1fr_auto] items-center gap-3 px-4 sm:px-6">
-        <a
-          href="#/home"
-          onClick={(event) => {
-            event.preventDefault();
-            onNavigate("home");
-          }}
-          className="flex min-w-0 items-center gap-2.5 rounded-control py-1"
-          aria-label="Article Finder، خانه"
-        >
-          <span className="relative flex size-9 shrink-0 items-center justify-center rounded-field bg-brand text-brand-foreground">
-            <SearchCode className="size-5" strokeWidth={2} />
-            <span className="pulse-ring absolute inset-0 rounded-field border border-brand" aria-hidden="true" />
-          </span>
-          <span className="min-w-0">
-            <span className="wordmark block whitespace-nowrap text-xl sm:text-xl" dir="ltr" lang="en">
+    <>
+      {/* Command deck: the logo, the six sections and the key, in one bar. */}
+      <header className="sticky top-0 z-40 hidden lg:block">
+        <div className="mx-auto w-full max-w-6xl bg-gradient-to-b from-background via-background/80 to-transparent px-6 pb-3 pt-3">
+          <div className="flex h-16 items-center gap-3 rounded-full border border-border/80 bg-background/80 pe-2 ps-2 shadow-overlay backdrop-blur-xl">
+            <a
+              href="#/home"
+              onClick={goHome}
+              className="flex shrink-0 items-center gap-2.5 rounded-full p-1"
+              aria-label="Article Finder، خانه"
+            >
+              <Emblem className="size-10 rounded-full ring-1 ring-border/70" />
+              <span className="min-w-0">
+                <span className="wordmark block whitespace-nowrap text-lg leading-6" dir="ltr" lang="en">
+                  Article <span className="text-brand">Finder</span>
+                </span>
+                <span className="block text-xs text-muted-foreground">کارگاه پژوهش شاهد‌محور</span>
+              </span>
+            </a>
+
+            <SegmentedNav
+              items={ROUTES}
+              activeIndex={activeIndex}
+              onSelect={(index) => {
+                const next = ROUTES[index];
+                if (next) onNavigate(next.id);
+              }}
+              ariaLabel="بخش‌ها"
+              layout="inline"
+              className="mx-auto rounded-full border border-border/60 bg-secondary/40 p-1"
+            />
+
+            <span
+              data-testid="engine-status-desktop"
+              className="hidden items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground xl:inline-flex"
+            >
+              <span className={cn("size-1.5 rounded-full", status.dot)} aria-hidden="true" />
+              {status.text}
+            </span>
+
+            <span className="h-6 w-px bg-border" aria-hidden="true" />
+
+            <button
+              type="button"
+              onClick={openKey}
+              aria-haspopup="dialog"
+              className={cn(
+                "inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-xs transition-colors",
+                needsKey
+                  ? "bg-warning/10 text-warning ring-1 ring-warning/30"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <KeyRound className="size-4" />
+              <span>{apiKey ? "کلید ذخیره شد" : "کلید دسترسی"}</span>
+              {needsKey && <span className="size-1.5 rounded-full bg-warning" aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Slim bar: phones and tablets keep the dock, so this stays quiet. */}
+      <header className="sticky top-0 z-40 lg:hidden">
+        <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-3 border-b border-border bg-background/75 px-4 backdrop-blur-xl sm:px-6">
+          <a
+            href="#/home"
+            onClick={goHome}
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-control py-1"
+            aria-label="Article Finder، خانه"
+          >
+            <Emblem className="size-9 shrink-0 rounded-full ring-1 ring-border/70" />
+            <span className="wordmark block truncate text-lg leading-6" dir="ltr" lang="en">
               Article <span className="text-brand">Finder</span>
             </span>
-            <span className="mt-0.5 block text-xs text-muted-foreground">کارگاه پژوهش شواهد‌محور</span>
-          </span>
-        </a>
-
-        <div className="hidden justify-center sm:flex">
-          <span data-testid="engine-status" className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground">
+          </a>
+          <span
+            data-testid="engine-status"
+            role="status"
+            aria-label={status.text}
+            className="inline-flex items-center gap-1.5 rounded-full text-xs text-muted-foreground sm:border sm:border-border sm:px-2 sm:py-1"
+          >
             <span className={cn("size-1.5 rounded-full", status.dot)} aria-hidden="true" />
-            {status.text}
+            <span className="hidden sm:inline" data-testid="engine-status-text" aria-hidden="true">
+              {status.text}
+            </span>
           </span>
-        </div>
-        <div className="flex items-center justify-self-end gap-2">
           <Button
-            variant={health?.auth_mode === "key_required" && !apiKey ? "brand" : "outline"}
-            size="sm"
-            onClick={() => setKeyDialogOpen(true)}
-            className="min-h-11"
+            variant={needsKey ? "brand" : "outline"}
+            size="icon"
+            onClick={openKey}
+            aria-haspopup="dialog"
+            aria-label={apiKey ? "کلید دسترسی، ذخیره شده" : "کلید دسترسی"}
+            className="size-11"
           >
             <KeyRound className="size-4" />
-            {apiKey ? "کلید ذخیره شد" : "کلید دسترسی"}
           </Button>
         </div>
-      </div>
-    </header>
+      </header>
+    </>
   );
 }
 

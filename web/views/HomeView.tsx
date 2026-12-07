@@ -186,7 +186,7 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
               <CardHeader className="flex-row items-center justify-between gap-3 pb-3">
                 <div>
                   <p className="text-xs text-brand">گزارش زنده</p>
-                  <CardTitle className="mt-1 text-sm">وضعیت دروازه‌ها</CardTitle>
+                  <CardTitle as="h2" className="mt-1 text-sm">وضعیت دروازه‌ها</CardTitle>
                 </div>
                 <Badge variant="warning" className="rounded-full border border-warning/30 bg-warning/10 px-2.5">
                   در انتظار شاهد

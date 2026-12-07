@@ -2,6 +2,7 @@
 """Browser E2E for the React dashboard: flows, a11y and performance budgets."""
 from __future__ import annotations
 
+import base64
 import json
 import os
 from pathlib import Path
@@ -15,6 +16,24 @@ INJECTED_TITLE = '<img src=x onerror=alert(1)> Evidence Record'
 API_KEY = "browser-e2e-key"
 RESPONSIVE_WIDTHS = ((360, 740), (390, 844), (768, 1024), (1440, 900))
 AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
+
+# A two-page PDF built by hand: no fonts to fetch, stable bytes, and a second
+# page that exposes any width feedback loop between the canvas and its frame.
+TWO_PAGE_PDF = (
+    "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoK"
+    "PDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUiA2IDAgUl0gL0NvdW50IDIgPj4KZW5kb2JqCjMgMCBvYmoKPDwg"
+    "L1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUgODQyXSAvUmVzb3VyY2VzIDw8IC9G"
+    "b250IDw8IC9GMSA1IDAgUiA+PiA+PiAvQ29udGVudHMgNCAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0"
+    "aCA0NCA+PgpzdHJlYW0KQlQgL0YxIDI0IFRmIDcyIDc2MCBUZCAoUGFnZSBPbmUpIFRqIEVUCmVuZHN0cmVhbQpl"
+    "bmRvYmoKNSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2Eg"
+    "Pj4KZW5kb2JqCjYgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUg"
+    "ODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA1IDAgUiA+PiA+PiAvQ29udGVudHMgNyAwIFIgPj4KZW5k"
+    "b2JqCjcgMCBvYmoKPDwgL0xlbmd0aCA0NCA+PgpzdHJlYW0KQlQgL0YxIDI0IFRmIDcyIDc2MCBUZCAoUGFnZSBU"
+    "d28pIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDgKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDA5"
+    "IDAwMDAwIG4gCjAwMDAwMDAwNTggMDAwMDAgbiAKMDAwMDAwMDEyMSAwMDAwMCBuIAowMDAwMDAwMjQ3IDAwMDAw"
+    "IG4gCjAwMDAwMDAzMzYgMDAwMDAgbiAKMDAwMDAwMDQwNiAwMDAwMCBuIAowMDAwMDAwNTMyIDAwMDAwIG4gCnRy"
+    "YWlsZXIKPDwgL1NpemUgOCAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNjIxCiUlRU9GCg=="
+)
 
 
 def assert_no_horizontal_overflow(page, label: str) -> None:
@@ -394,11 +413,15 @@ def main() -> int:
             expect(stats.nth(2)).to_have_text("۶۰", timeout=5_000)
             assert_motion_is_alive(page, "home")
 
-            # Mobile: the status pill is hidden below the sm breakpoint; the bottom dock carries the routes.
+            # Mobile: the status collapses to a dot; the bottom dock carries the routes.
             status_pill = page.locator('[data-testid="engine-status"]')
-            if status_pill.is_visible():
-                raise AssertionError("engine-status should be hidden at 390px")
-            dock = page.locator('nav[aria-label="بخش‌ها"]')
+            if not status_pill.is_visible():
+                raise AssertionError("the status dot should stay visible at 390px")
+            if not status_pill.get_attribute("aria-label"):
+                raise AssertionError("the status dot needs an accessible label")
+            if page.locator('[data-testid="engine-status-text"]').is_visible():
+                raise AssertionError("the status text should collapse to a dot below sm")
+            dock = page.locator('.dock-wrap nav[aria-label="بخش‌ها"]')
             if not dock.is_visible():
                 raise AssertionError("the bottom dock should stay visible at 390px")
             if dock.locator("a").count() != 6:
@@ -450,7 +473,7 @@ def main() -> int:
                 )
 
             page.set_viewport_size({"width": 768, "height": 1024})
-            expect(status_pill).to_contain_text("سرویس آماده است", timeout=10_000)
+            expect(page.locator('[data-testid="engine-status-text"]')).to_be_visible(timeout=10_000)
             assert_no_horizontal_overflow(page, "home 768x1024")
 
             page.add_script_tag(url=BASE_URL.rstrip("/") + "/axe.min.js")
@@ -629,7 +652,7 @@ def main() -> int:
                 if route == "pdf":
                     direction = page.evaluate(
                         """() => {
-                            const title = [...document.querySelectorAll('h3')].find(
+                            const title = [...document.querySelectorAll('h1, h2, h3')].find(
                                 (el) => el.textContent.trim() === 'فایلی باز نشده'
                             );
                             return title ? getComputedStyle(title).direction : null;
@@ -639,10 +662,76 @@ def main() -> int:
                         raise AssertionError(
                             f"the PDF empty-state title should stay RTL, got {direction!r}"
                         )
+
+                    # The canvas used to widen the whole card on every page turn
+                    # after a zoom; the frame must stay put and the page must not scroll sideways.
+                    page.set_viewport_size({"width": 390, "height": 844})
+                    page.locator('input[type="file"]').first.set_input_files(
+                        files=[
+                            {
+                                "name": "two-pages.pdf",
+                                "mimeType": "application/pdf",
+                                "buffer": base64.b64decode(TWO_PAGE_PDF),
+                            }
+                        ]
+                    )
+                    expect(page.locator("canvas[aria-label]")).to_be_visible(timeout=20_000)
+                    page.get_by_role("button", name="بزرگ‌تر").click()
+                    page.wait_for_timeout(900)
+                    frame_before = page.evaluate(
+                        "() => Math.round(document.querySelector('.pdf-frame').clientWidth)"
+                    )
+                    page.get_by_role("button", name="بعدی").click()
+                    page.wait_for_timeout(1400)
+                    frame_after = page.evaluate(
+                        "() => Math.round(document.querySelector('.pdf-frame').clientWidth)"
+                    )
+                    if abs(frame_after - frame_before) > 1:
+                        raise AssertionError(
+                            "the PDF frame grew while paginating: "
+                            f"{frame_before} -> {frame_after}"
+                        )
+                    assert_no_horizontal_overflow(page, "pdf zoomed page 2")
                 run_axe(page, route)
 
             if page_errors:
                 raise AssertionError("browser page errors: " + "; ".join(page_errors))
+
+            # Boot screen: it mounts once and then leaves the DOM, so nothing blocks the app.
+            boot_page = context.new_page()
+            boot_page.add_init_script(
+                """
+                window.__bootSeen = false;
+                new MutationObserver(function () {
+                  if (document.querySelector('.boot-screen')) window.__bootSeen = true;
+                }).observe(document, { childList: true, subtree: true });
+                """
+            )
+            try:
+                boot_page.route("**/*", api_route)
+                boot_page.goto(BASE_URL, wait_until="networkidle", timeout=20_000)
+                if not boot_page.evaluate("() => window.__bootSeen === true"):
+                    raise AssertionError("the boot screen never mounted")
+                expect(boot_page.locator(".boot-screen")).to_have_count(0, timeout=5_000)
+            finally:
+                boot_page.close()
+
+            # Desktop: the six sections and the key share one command deck; the phone dock is gone.
+            page.set_viewport_size({"width": 1440, "height": 900})
+            page.evaluate("() => { window.location.hash = '#/home'; }")
+            page.wait_for_timeout(700)
+            desktop_nav = page.locator("header nav")
+            if desktop_nav.locator("a").count() != 6:
+                raise AssertionError("the command deck should carry all six routes")
+            if not page.locator("header button[aria-haspopup='dialog']").first.is_visible():
+                raise AssertionError("the key should live inside the desktop deck")
+            if page.locator(".dock-wrap").is_visible():
+                raise AssertionError("the mobile dock should be hidden on desktop")
+            logo = page.locator("header img").first
+            if not logo.evaluate("(el) => el.complete && el.naturalWidth > 0"):
+                raise AssertionError("the emblem did not load")
+            assert_no_horizontal_overflow(page, "home 1440x900 deck")
+            assert_min_target_size(page, "home 1440x900 deck")
 
             # Reduced motion: counters land immediately and scroll reveals stay visible.
             reduced_context = browser.new_context(

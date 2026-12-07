@@ -62,7 +62,7 @@ export function HelpView({ onNavigate }: { onNavigate: (route: Route) => void })
         </div>
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-sm">
+            <CardTitle as="h2" className="flex items-center gap-2 text-sm">
               <Scale className="size-4 text-brand" />
               سه اصل
             </CardTitle>

@@ -149,10 +149,10 @@ export function PdfStudio() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+        <Card className="min-w-0 lg:col-span-2">
           <CardHeader className="flex-row items-center justify-between gap-3 pb-3">
             <div className="min-w-0">
-              <CardTitle className="truncate text-start text-sm">
+              <CardTitle as="h2" className="truncate text-start text-sm">
                 {file ? <bdi>{file.name}</bdi> : "فایلی باز نشده"}
               </CardTitle>
               <CardDescription>
@@ -221,7 +221,13 @@ export function PdfStudio() {
 
             {doc && (
               <div className="space-y-4">
-                <div ref={frameRef} className="scroll-thin pdf-frame overflow-auto rounded-field border border-border bg-secondary/30 p-3">
+                <div
+                  ref={frameRef}
+                  tabIndex={0}
+                  role="region"
+                  aria-label="پیش‌نمایش صفحه"
+                  className="scroll-thin pdf-frame overflow-auto rounded-field border border-border bg-secondary/30 p-3"
+                >
                   <div className="relative mx-auto w-fit min-h-72">
                     {!rendered && (
                       <div className="absolute inset-0 flex items-center justify-center">
@@ -357,7 +363,7 @@ function OpenAccessCard() {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-sm">
+        <CardTitle as="h2" className="flex items-center gap-2 text-sm">
           <Search className="size-4 text-brand" />
           دسترسی آزاد
         </CardTitle>
