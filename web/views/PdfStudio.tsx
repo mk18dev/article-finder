@@ -152,7 +152,9 @@ export function PdfStudio() {
         <Card className="lg:col-span-2">
           <CardHeader className="flex-row items-center justify-between gap-3 pb-3">
             <div className="min-w-0">
-              <CardTitle dir="ltr" className="truncate text-start text-sm">{file ? file.name : "فایلی باز نشده"}</CardTitle>
+              <CardTitle className="truncate text-start text-sm">
+                {file ? <bdi>{file.name}</bdi> : "فایلی باز نشده"}
+              </CardTitle>
               <CardDescription>
                 {file
                   ? `${faFileSize(file.size)} · ${fa(doc?.numPages ?? 0)} صفحه`

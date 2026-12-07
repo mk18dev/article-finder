@@ -200,17 +200,9 @@
   }
 
   @supports (-webkit-touch-callout: none) {
-    input, textarea, select {
+    input, textarea {
       font-size: max(1rem, 1em);
     }
-  }
-
-  /* منوی بومی گزینه‌ها رنگ خودش را از سیستم می‌گیرد؛ بدون این قاعده
-     فهرست روی پرده‌ی روشن با متن روشن خالی به نظر می‌رسد. */
-  select option,
-  select optgroup {
-    background-color: var(--popover);
-    color: var(--popover-foreground);
   }
 }
 
