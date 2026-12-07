@@ -78,8 +78,17 @@ export function BootScreen() {
         <div className="relative flex items-center justify-center">
           <span className="boot-ring" aria-hidden="true" />
           <span className="boot-halo" aria-hidden="true" />
-          <div className="relative rounded-full border border-border/60 bg-background/70 p-2 shadow-overlay">
+          <div className="relative mb-4 rounded-full border border-border/60 bg-background/70 p-2 shadow-overlay">
             <Emblem className="size-32 rounded-full md:size-40" />
+            {/* The maker mark sits under the emblem, like a punch mark under a seal. */}
+            <div className="absolute inset-x-0 -bottom-4 flex justify-center">
+              <span className="flex items-center gap-1.5 rounded-full border border-border/80 bg-background px-2 py-1 shadow-overlay">
+                <MakerBadge className="size-6 rounded-full" />
+                <span className="wordmark text-xs leading-4" dir="ltr" lang="en">
+                  MK18
+                </span>
+              </span>
+            </div>
           </div>
         </div>
 
@@ -101,15 +110,6 @@ export function BootScreen() {
             <span className="tabular-nums">{fa(progress)}٪</span>
           </div>
           <p className="sr-only">در حال بارگذاری برنامه. لطفاً کمی صبر کنید.</p>
-        </div>
-
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <MakerBadge className="size-8 rounded-field ring-1 ring-border/70" />
-          <span className="wordmark" dir="ltr" lang="en">
-            MK18
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>ابزار پژوهش</span>
         </div>
       </div>
     </div>
