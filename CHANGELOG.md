@@ -4,6 +4,15 @@ All notable changes to this skill and web app. Format: [Keep a Changelog](https:
 
 ## [Unreleased]
 
+### Brand mark, boot screen and one deck for both widths
+- The product now has its own emblem (`web/public/brand/emblem-256.webp`, 21.9 KB) and a separate MK18 maker mark (`mk18.webp`, 15.9 KB), both cut from the supplied artwork; the PNG favicon set (32, 48, 192, 512, apple-touch) and `og.png` were rebuilt from the same files, and `index.html` preloads the emblem so the first paint has it.
+- A boot screen (`web/components/ui/boot-screen.tsx`) covers the ~1.2–2.4s the app needs: the emblem inside a rotating teal ring and a breathing halo, the wordmark, a progress bar driven by real timers, and progress text in Persian digits. It fades for 300ms and unmounts, so it never blocks input; under `prefers-reduced-motion` it is static and shorter.
+- The header is now a command deck: emblem, wordmark, the six sections in one pill with a sliding highlight, the service status, and the access key as the last segment behind a divider. The phone keeps a slim 56px bar (emblem, wordmark, status dot, 44px key button) and the floating dock for the routes. Both widths share `web/components/ui/segmented-nav.tsx`, so the highlight and the keyboard model cannot drift apart.
+- The PDF canvas no longer widens its card on every page turn after a zoom: `min-w-0` on the card stops the grid item from growing with the canvas (frame stayed at 322px across a 115% zoom and four pages, body overflow 0), and the preview frame is now a labelled, focusable region.
+- Opening `/pdf` no longer reflows the page: the studio mounts synchronously and only pdf.js itself is a dynamic import (`web/lib/pdf.ts`), so CLS on the route fell from 0.24 to 0.0008 and pdf.js is still absent from the first load.
+- Card headings below the page `h1` render as `h2` through the new `CardTitle as` prop, which clears the `heading-order` violation on home, workspace, draft, pdf and help.
+- axe-core (WCAG 2.2 AA) reports 0 violations on all six routes at 320, 390 and 1440px, with 0 controls under 44px and 0 horizontal overflow; the suite asserts the splash mounts and unmounts, the emblem loads, the desktop deck carries the key, and the PDF frame stays put while paginating.
+
 ### Visual pass: rain, the bottom dock and one control set
 - The page background is now a full-viewport canvas rain (`web/components/ui/data-rain.tsx`): three layers on separate canvases, colours resolved from `--brand` at runtime, `aria-hidden`, paused under `prefers-reduced-motion`, and loaded as its own chunk behind `React.lazy`.
 - Navigation left the header for `web/components/ui/bottom-dock.tsx`: a floating tab bar with equal air on both sides (it never hugs the screen edge), a highlight that slides between six icon-plus-label tabs, `aria-current="page"` on the live route, a full `aria-label` on every link, and room for the phone safe area. The header keeps only the wordmark, the service status and the key button; the old header pill bar and the scrolling mobile rail are gone.

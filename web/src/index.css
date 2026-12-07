@@ -33,6 +33,8 @@
   --destructive: oklch(0.65 0.2 25);
   --success: oklch(0.75 0.16 160);
   --warning: oklch(0.82 0.16 80);
+  /* روشن‌تر از --brand در همان فام؛ نوار اسپلش و هاله از همین ساخته می‌شوند. */
+  --signal: oklch(0.89 0.09 195);
   --border: oklch(0.8 0.04 200 / 12%);
   --input: oklch(0.8 0.04 200 / 16%);
   --ring: oklch(0.72 0.05 195);
@@ -96,6 +98,7 @@
   --color-destructive: var(--destructive);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-signal: var(--signal);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -462,6 +465,77 @@
 
 @keyframes dash {
   to { stroke-dashoffset: -24; }
+}
+
+/* --- boot screen: emblem, real-time bar, maker's badge --- */
+.boot-screen {
+  z-index: 80;
+  transition: opacity 300ms var(--motion-ease), transform 300ms var(--motion-ease);
+}
+
+.boot-screen--leaving {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(1.015);
+}
+
+.boot-aura {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 45% at 50% 36%, color-mix(in oklch, var(--brand) 16%, transparent), transparent 70%),
+    radial-gradient(40% 30% at 50% 80%, color-mix(in oklch, var(--signal) 10%, transparent), transparent 70%);
+}
+
+.boot-halo {
+  position: absolute;
+  width: 15rem;
+  height: 15rem;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, color-mix(in oklch, var(--brand) 22%, transparent), transparent 72%);
+  filter: blur(14px);
+  animation: boot-breathe 3.4s ease-in-out infinite;
+}
+
+.boot-ring {
+  position: absolute;
+  width: 12.5rem;
+  height: 12.5rem;
+  border-radius: 9999px;
+  background: conic-gradient(from 0deg, transparent 0deg, var(--brand) 90deg, transparent 180deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), black calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), black calc(100% - 2px));
+  animation: boot-sweep 4s linear infinite;
+}
+
+.boot-bar {
+  position: relative;
+  background: linear-gradient(to left, var(--brand), var(--signal), var(--brand));
+  background-size: 200% 100%;
+  transition: width 120ms linear;
+}
+
+.boot-sheen {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: linear-gradient(90deg, transparent, oklch(1 0 0 / 55%), transparent);
+  transform: translateX(-110%);
+  animation: boot-sheen 1.1s ease-in-out infinite;
+}
+
+@keyframes boot-sweep {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes boot-breathe {
+  0%, 100% { opacity: 0.45; transform: scale(0.96); }
+  50% { opacity: 0.8; transform: scale(1.05); }
+}
+
+@keyframes boot-sheen {
+  0% { transform: translateX(-110%); }
+  60%, 100% { transform: translateX(110%); }
 }
 
 @media (prefers-reduced-motion: reduce) {
