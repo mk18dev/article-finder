@@ -96,7 +96,7 @@ function ResearchStep() {
       <Card className="lg:col-span-2">
         <CardHeader>
           <p className="text-xs font-medium text-brand">گام ۰۱ — طرح جست‌وجو</p>
-          <CardTitle>عبارت جست‌وجو را بساز</CardTitle>
+          <CardTitle as="h2">عبارت جست‌وجو را بساز</CardTitle>
           <CardDescription>
             جست‌وجو با یک کلیدواژه‌ی مجاز و موضوع پژوهش انجام می‌شود. همین ترکیب، شاهد دروازه‌ی S3 است.
           </CardDescription>

@@ -54,7 +54,7 @@ export function DraftReview() {
         <Card className="lg:col-span-2">
           <CardHeader className="flex-row items-start justify-between gap-3">
             <div>
-              <CardTitle className="text-base">متن پیش‌نویس</CardTitle>
+              <CardTitle as="h2" className="text-base">متن پیش‌نویس</CardTitle>
               <CardDescription>بخش‌ها را با سرتیترهای استاندارد بنویس تا ابزار آن‌ها را تشخیص دهد.</CardDescription>
             </div>
             <Badge variant="outline" className="rounded-full border border-border px-2.5 tabular-nums">
