@@ -522,7 +522,7 @@ function GatesStep() {
       {verification?.s6_checklist_markdown && (
         <details className="rounded-surface border border-border bg-card p-4">
           <summary className="cursor-pointer text-sm font-medium">چک‌لیست S6 برای بررسی دستی</summary>
-          <pre className="mt-3 overflow-x-auto text-left text-xs text-muted-foreground" dir="ltr">
+          <pre className="mt-3 overflow-x-auto text-start text-xs text-muted-foreground" dir="ltr">
             {verification.s6_checklist_markdown}
           </pre>
         </details>
