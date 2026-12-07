@@ -144,7 +144,7 @@ export function GateEditor({
         <Field label="مقطع پایان‌نامه" hint="کارشناسی پذیرفته نمی‌شود؛ ارشد و دکتری نیازمند مدرک است.">
           <Select
             value={draft.degree ?? ""}
-            onChange={(event) => onChange({ degree: event.target.value })}
+            onChange={(degree) => onChange({ degree })}
             options={[
               { value: "master", label: "کارشناسی ارشد" },
               { value: "phd", label: "دکتری" },
@@ -288,7 +288,7 @@ function S6Editor({ draft, reviewer, onChange }: { draft: SourceDraft; reviewer:
           <Field label="مخزن" hint="ایرانداک یا مخزن رسمی دانشگاه">
             <Select
               value={String(evidence.repository ?? "irandoc")}
-              onChange={(event) => onChange({ thesis_repository_evidence: { ...evidence, repository: event.target.value } })}
+              onChange={(repository) => onChange({ thesis_repository_evidence: { ...evidence, repository } })}
               options={[
                 { value: "irandoc", label: "ایرانداک" },
                 { value: "university repository", label: "مخزن دانشگاه" },
@@ -320,7 +320,7 @@ function S6Editor({ draft, reviewer, onChange }: { draft: SourceDraft; reviewer:
           <Field label="منبع بررسی">
             <Select
               value={String(evidence.source ?? "Google Books")}
-              onChange={(event) => onChange({ book_s6_evidence: { ...evidence, source: event.target.value } })}
+              onChange={(source) => onChange({ book_s6_evidence: { ...evidence, source } })}
               options={[
                 { value: "Google Books", label: "Google Books" },
                 { value: "Amazon", label: "Amazon" },
@@ -390,7 +390,7 @@ function S6Editor({ draft, reviewer, onChange }: { draft: SourceDraft; reviewer:
                   <Select
                     className="w-40"
                     value={String(item.status ?? "")}
-                    onChange={(event) => updateCheck(authority.value, { status: event.target.value })}
+                    onChange={(status) => updateCheck(authority.value, { status })}
                     options={[
                       { value: "clear", label: "در فهرست نیست" },
                       { value: "listed", label: "در فهرست است (رد)" },
@@ -450,7 +450,7 @@ function S6Editor({ draft, reviewer, onChange }: { draft: SourceDraft; reviewer:
                   <Select
                     className="w-44"
                     value={String(item.index ?? "scopus")}
-                    onChange={(event) => updateIndex(index, { index: event.target.value })}
+                    onChange={(indexName) => updateIndex(index, { index: indexName })}
                     options={INDEXES}
                   />
                   <button type="button" className="text-xs text-destructive" onClick={() => onChange({ indexing_evidence: indexing.filter((_, position) => position !== index) })}>
@@ -583,7 +583,7 @@ function TierEditor({ draft, reviewer, onChange }: { draft: SourceDraft; reviewe
         <Field label="رتبه‌ی اعلامی">
           <Select
             value={draft.tier ?? ""}
-            onChange={(event) => onChange({ tier: event.target.value as SourceDraft["tier"] })}
+            onChange={(tier) => onChange({ tier: tier as SourceDraft["tier"] })}
             options={[
               { value: "A", label: "A" },
               { value: "B", label: "B" },
@@ -598,7 +598,7 @@ function TierEditor({ draft, reviewer, onChange }: { draft: SourceDraft; reviewe
             <Field label="چارک">
               <Select
                 value={String(draft.quartile ?? "")}
-                onChange={(event) => onChange({ quartile: event.target.value })}
+                onChange={(quartile) => onChange({ quartile })}
                 options={["Q1", "Q2", "Q3", "Q4"].map((value) => ({ value, label: value }))}
                 placeholder="Q"
               />
@@ -606,7 +606,7 @@ function TierEditor({ draft, reviewer, onChange }: { draft: SourceDraft; reviewe
             <Field label="منبع چارک">
               <Select
                 value={String(draft.quartile_source ?? "")}
-                onChange={(event) => onChange({ quartile_source: event.target.value })}
+                onChange={(quartileSource) => onChange({ quartile_source: quartileSource })}
                 options={[
                   { value: "SJR", label: "SJR" },
                   { value: "JCR", label: "JCR" },
@@ -619,7 +619,7 @@ function TierEditor({ draft, reviewer, onChange }: { draft: SourceDraft; reviewe
           <Field label="دامنه‌ی کنفرانس">
             <Select
               value={String(draft.conference_scope ?? "")}
-              onChange={(event) => onChange({ conference_scope: event.target.value })}
+              onChange={(conferenceScope) => onChange({ conference_scope: conferenceScope })}
               options={[
                 { value: "international", label: "بین‌المللی" },
                 { value: "national", label: "ملی" },

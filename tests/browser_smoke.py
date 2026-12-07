@@ -485,14 +485,21 @@ def main() -> int:
             page.evaluate("() => { window.location.hash = '#/workspace'; }")
             expect(page.locator('[data-testid="topic"]')).to_be_visible()
             assert_no_legacy_copy(page, "workspace")
-            lead_select = page.locator("select").first
-            if lead_select.input_value() != "Survey":
+            if page.locator("select").count() != 0:
+                raise AssertionError(
+                    "the workshop should use the design-system listbox, not a native <select>"
+                )
+            lead_select = page.locator('[data-testid="lead-select"]')
+            if lead_select.inner_text().strip() != "Survey":
                 raise AssertionError(
                     "the allowed keyword select should default to Survey, got "
-                    f"{lead_select.input_value()!r}"
+                    f"{lead_select.inner_text().strip()!r}"
                 )
-            if "Survey" not in lead_select.locator("option").all_inner_texts():
+            lead_select.click()
+            option_labels = [row.inner_text().strip() for row in page.get_by_role("option").all()]
+            if "Survey" not in option_labels:
                 raise AssertionError("Survey is missing from the allowed keyword options")
+            page.keyboard.press("Escape")
             page.locator('[data-testid="topic"]').fill("hybrid recommender systems")
             page.locator('[data-testid="area"]').fill("data science")
             page.locator('[data-testid="subject"]').fill("hybrid recommender systems")
@@ -619,6 +626,19 @@ def main() -> int:
                 page.evaluate(f"() => {{ window.location.hash = '#/{route}'; }}")
                 page.wait_for_load_state("networkidle")
                 page.wait_for_timeout(800)
+                if route == "pdf":
+                    direction = page.evaluate(
+                        """() => {
+                            const title = [...document.querySelectorAll('h3')].find(
+                                (el) => el.textContent.trim() === 'فایلی باز نشده'
+                            );
+                            return title ? getComputedStyle(title).direction : null;
+                        }"""
+                    )
+                    if direction != "rtl":
+                        raise AssertionError(
+                            f"the PDF empty-state title should stay RTL, got {direction!r}"
+                        )
                 run_axe(page, route)
 
             if page_errors:

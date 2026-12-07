@@ -105,8 +105,9 @@ function ResearchStep() {
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="کلیدواژه‌ی مجاز" hint="از فهرست مجاز؛ نباید واژه‌ی آزاد باشد.">
               <Select
+                data-testid="lead-select"
                 value={form.lead}
-                onChange={(event) => setForm({ lead: event.target.value })}
+                onChange={(lead) => setForm({ lead })}
                 options={LEAD_KEYWORDS.map((value) => ({ value, label: value }))}
               />
             </Field>
@@ -169,14 +170,16 @@ function ResearchStep() {
             <Field label="حد نصاب رتبه">
               <Select
                 value={form.cutoff}
-                onChange={(event) => setForm({ cutoff: event.target.value })}
+                onChange={(cutoff) => setForm({ cutoff })}
                 options={["A", "B", "C", "D"].map((value) => ({ value, label: value }))}
               />
             </Field>
             <Field label="سبک منابع">
               <Select
                 value={form.bibliography}
-                onChange={(event) => setForm({ bibliography: event.target.value as typeof form.bibliography })}
+                onChange={(bibliography) =>
+                  setForm({ bibliography: bibliography as typeof form.bibliography })
+                }
                 options={[
                   { value: "apa", label: "APA" },
                   { value: "ieee", label: "IEEE" },
@@ -349,7 +352,7 @@ function GatesStep() {
             <Field label="حد نصاب">
               <Select
                 value={state.form.cutoff}
-                onChange={(event) => setForm({ cutoff: event.target.value })}
+                onChange={(cutoff) => setForm({ cutoff })}
                 options={["A", "B", "C", "D"].map((value) => ({ value, label: value }))}
               />
             </Field>
