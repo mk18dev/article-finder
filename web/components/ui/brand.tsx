@@ -19,9 +19,9 @@ export function Emblem({ className }: { className?: string }) {
 export function MakerBadge({ className }: { className?: string }) {
   return (
     <img
-      src="/brand/mk18.webp"
+      src="/brand/mk18-badge.webp"
       width={256}
-      height={216}
+      height={256}
       alt=""
       aria-hidden="true"
       decoding="async"
