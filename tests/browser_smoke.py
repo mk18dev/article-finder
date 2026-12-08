@@ -479,8 +479,13 @@ def main() -> int:
             page.add_script_tag(url=BASE_URL.rstrip("/") + "/axe.min.js")
             run_axe(page, "home")
 
+            # Key button: public deployments carry no key control in the header;
+            # it lives in the footer for servers that still ask for one.
+            if page.locator('header [aria-haspopup="dialog"]').count() != 0:
+                raise AssertionError("a public deployment should not ask for a key in the header")
+
             # API key lives in sessionStorage only; it is sent as a Bearer header.
-            page.get_by_role("button", name="کلید دسترسی", exact=True).click()
+            page.get_by_role("button", name="کلید سرور", exact=True).click()
             key_input = page.locator('[data-testid="api-key"]')
             expect(key_input).to_be_visible()
             if page.evaluate("() => document.activeElement?.getAttribute('data-testid')") != "api-key":
@@ -495,7 +500,7 @@ def main() -> int:
             expect(key_input).to_be_hidden()
             if page.evaluate("() => document.getElementById('root')?.inert !== false"):
                 raise AssertionError("the background app should be interactive after close")
-            page.get_by_role("button", name="کلید دسترسی", exact=True).click()
+            page.get_by_role("button", name="کلید سرور", exact=True).click()
             expect(key_input).to_be_visible()
             key_input.fill(API_KEY)
             page.locator('[data-testid="api-key-save"]').click()
@@ -716,20 +721,23 @@ def main() -> int:
             finally:
                 boot_page.close()
 
-            # Desktop: the six sections and the key share one command deck; the phone dock is gone.
+            # Desktop: the dock sits at the bottom exactly as on the phone, and
+            # the floating header carries only the brand, the status and the key.
             page.set_viewport_size({"width": 1440, "height": 900})
             page.evaluate("() => { window.location.hash = '#/home'; }")
             page.wait_for_timeout(700)
-            desktop_nav = page.locator("header nav")
-            if desktop_nav.locator("a").count() != 6:
-                raise AssertionError("the command deck should carry all six routes")
-            if not page.locator("header button[aria-haspopup='dialog']").first.is_visible():
-                raise AssertionError("the key should live inside the desktop deck")
-            if page.locator(".dock-wrap").is_visible():
-                raise AssertionError("the mobile dock should be hidden on desktop")
+            dock = page.locator('.dock-wrap nav[aria-label="بخش‌ها"]')
+            if not dock.is_visible():
+                raise AssertionError("the dock should stay visible on desktop")
+            if dock.locator("a").count() != 6:
+                raise AssertionError("the dock should carry all six routes")
+            if page.locator("header nav").count() != 0:
+                raise AssertionError("the header should not carry the route menu")
             logo = page.locator("header img").first
             if not logo.evaluate("(el) => el.complete && el.naturalWidth > 0"):
                 raise AssertionError("the emblem did not load")
+            if not page.locator('[data-testid="engine-status-text"]').is_visible():
+                raise AssertionError("the desktop header should show the status text")
             assert_no_horizontal_overflow(page, "home 1440x900 deck")
             assert_min_target_size(page, "home 1440x900 deck")
 

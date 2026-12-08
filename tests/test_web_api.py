@@ -384,19 +384,20 @@ class RequestBoundaryTests(unittest.TestCase):
             self.assertEqual(request._auth_mode(), "public")
             self.assertTrue(request._authorized())
 
-    def test_vercel_without_key_fails_closed(self):
+    def test_vercel_without_key_is_usable(self):
+        # A fresh deploy should work; nobody should have to set a secret first.
         request = object.__new__(api.handler)
         request.headers = {}
         with patch.dict("os.environ", {"VERCEL": "1"}, clear=True):
-            self.assertEqual(request._auth_mode(), "misconfigured")
-            self.assertFalse(request._authorized())
-
-    def test_vercel_public_mode_requires_explicit_opt_in(self):
-        request = object.__new__(api.handler)
-        request.headers = {}
-        with patch.dict("os.environ", {"VERCEL": "1", "ARTICLE_FINDER_PUBLIC_MODE": "1"}, clear=True):
             self.assertEqual(request._auth_mode(), "public")
             self.assertTrue(request._authorized())
+
+    def test_public_mode_can_be_turned_off_explicitly(self):
+        request = object.__new__(api.handler)
+        request.headers = {}
+        with patch.dict("os.environ", {"VERCEL": "1", "ARTICLE_FINDER_PUBLIC_MODE": "0"}, clear=True):
+            self.assertEqual(request._auth_mode(), "misconfigured")
+            self.assertFalse(request._authorized())
 
     def test_post_returns_503_when_process_capacity_is_exhausted(self):
         request = object.__new__(api.handler)

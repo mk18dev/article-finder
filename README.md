@@ -232,7 +232,7 @@ simultaneous POST processing at four requests and rejects excess work with HTTP
 unverified research evidence remains pending; the service
 does not claim that a reviewer attestation or an indexing record is true merely
 because it was submitted. Remote metadata requests use bounded timeouts and
-retries. On Vercel, `ARTICLE_FINDER_API_KEY` is required by default; the browser sends this Article Finder access key only for the current request and does not persist it. It is not an LLM/provider key. Set the same secret as a Sensitive Production environment variable in Vercel and as the GitHub Actions repository secret `ARTICLE_FINDER_API_KEY` before running production smoke. Do not set `ARTICLE_FINDER_PUBLIC_MODE=1` unless the API is intentionally meant to be public. Local development remains public by default. The health endpoint reports the active auth mode.
+retries. The API runs public by default: with no `ARTICLE_FINDER_API_KEY` it answers without an access key, on Vercel too, so a fresh deploy needs no setup. Setting `ARTICLE_FINDER_API_KEY` turns the deployment private: the browser then sends that Article Finder access key only for the current request and does not persist it, and it is not an LLM/provider key. Set the same value as a Sensitive Production environment variable in Vercel if you want the private mode. Setting `ARTICLE_FINDER_PUBLIC_MODE=0` without a key makes the server answer 503 instead of serving anonymous traffic (fail-closed); leave it unset for the public default. The health endpoint reports the active auth mode.
 
 ### Local development
 
@@ -253,8 +253,8 @@ available at `http://127.0.0.1:8000/` (or the configured `PORT`). Vercel deploym
 
 The current production demo is
 `https://mk18-article-finder.vercel.app`, pinned to the commit named in
-its deployment record. It runs with `ARTICLE_FINDER_PUBLIC_MODE=1` so the
-dashboard can be tried without an access key; the request caps, rejection
-rules and per-instance public limit of 20 POSTs per minute per IP above still apply. To make
-the deployment private, set `ARTICLE_FINDER_API_KEY` and remove the public-mode
-flag, then redeploy. GitHub Actions tests Python 3.10–3.13, browser behavior, lint, security and package contents on pushes to `main`; the live Vercel smoke suite is a separate manual workflow dispatch (`run_production_smoke=true`) and requires the matching API key secret.
+its deployment record. It runs without an access key, because the API is public
+by default; the request caps, rejection rules and per-instance public limit of
+20 POSTs per minute per IP above still apply. To make the deployment private,
+set `ARTICLE_FINDER_API_KEY` and redeploy (or set `ARTICLE_FINDER_PUBLIC_MODE=0`
+to make a missing key fail closed). GitHub Actions tests Python 3.10–3.13, browser behavior, lint, security and package contents on pushes to `main`; the live Vercel smoke suite is a separate manual workflow dispatch (`run_production_smoke=true`) and only needs the API key secret when the deployment is private.

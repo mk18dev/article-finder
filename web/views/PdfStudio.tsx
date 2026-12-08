@@ -143,7 +143,7 @@ export function PdfStudio() {
         <p className="text-xs font-medium text-brand">خواندن و بررسی</p>
         <h1 className="mt-1 text-2xl sm:text-2xl">استودیوی PDF</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-          فایل را از دستگاه خودت باز کن؛ پردازش کامل در مرورگر انجام می‌شود و هیچ بایتی آپلود نمی‌شود. برای
+          فایل را از دستگاه خودت باز کن. پردازش در مرورگر انجام می‌شود و هیچ بایتی آپلود نمی‌شود. برای
           مقاله‌ی DOI‌دار، وضعیت دسترسی آزاد را از OpenAlex می‌خوانیم تا مسیر قانونی را ببینی.
         </p>
       </div>

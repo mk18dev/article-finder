@@ -345,8 +345,8 @@ function GatesStep() {
     <div className="space-y-4">
       <SectionTitle
         kicker="گام ۰۳ — دروازه‌ها"
-        title="قدم‌به‌قدم، با شاهد"
-        description="هر دروازه فقط وقتی سبز می‌شود که شاهد ثبت‌شده‌اش از فراداده و قواعد روش رد شود. «در انتظار» یعنی شاهد ناقص است."
+        title="دروازه‌ها را یکی‌یکی پر کن"
+        description="هر دروازه وقتی سبز می‌شود که شاهد ثبت‌شده‌اش با فراداده و قواعد روش بخواند. «در انتظار» یعنی شاهد ناقص است."
         action={
           <div className="flex flex-wrap items-end gap-2">
             <Field label="حد نصاب">
@@ -566,8 +566,8 @@ function ResultsStep() {
     <div data-testid="results" className="space-y-4">
       <SectionTitle
         kicker="گام ۰۴ — نتیجه"
-        title="حکم نهایی، بدون تیک نمایشی"
-        description="فقط منبعی تأیید است که یازده دروازه‌اش با شاهد رد شده باشد. صفر تأیید یک نتیجه‌ی صادقانه است."
+        title="حکم نهایی"
+        description="منبعی تأیید است که هر یازده دروازه‌اش شاهد داشته باشد. اگر هیچ منبعی تأیید نشود، همان جواب درست است."
         action={
           <Button variant="ghost" onClick={reset} className="min-h-11">
             <RotateCcw className="size-4" />
