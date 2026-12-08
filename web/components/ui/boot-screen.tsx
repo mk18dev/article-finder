@@ -56,8 +56,9 @@ export function BootScreen() {
     const decoded = Promise.all(
       images.map((image) => (image.decode ? image.decode().catch(() => undefined) : Promise.resolve())),
     );
-    const fallback = new Promise((resolve) => window.setTimeout(resolve, 1600));
-    void Promise.race([decoded, fallback]).then(() => {
+    // No timeout reveal: if an image is slow the splash ends without it rather
+    // than letting one mark appear ahead of the other.
+    void decoded.then(() => {
       if (alive) setMarksReady(true);
     });
     return () => {
