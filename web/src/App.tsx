@@ -12,7 +12,6 @@ import { HelpView } from "@/views/HelpView";
 import { BootScreen } from "@/components/ui/boot-screen";
 import { Emblem } from "@/components/ui/brand";
 import { BottomDock } from "@/components/ui/bottom-dock";
-import { SegmentedNav } from "@/components/ui/segmented-nav";
 import { PdfStudio } from "@/views/PdfStudio";
 import { useWorkspace } from "@/lib/workspace";
 import { cn, fa } from "@/lib/utils";
@@ -73,7 +72,7 @@ export default function App() {
   }, []);
 
   return (
-    <div className="min-h-svh pb-24 lg:pb-0">
+    <div className="min-h-svh pb-28">
       <BootScreen />
       <a
         href="#main"
@@ -90,9 +89,8 @@ export default function App() {
       <React.Suspense fallback={null}>
         <DataRain />
       </React.Suspense>
-      <SiteHeader route={route} onNavigate={go} />
+      <SiteHeader onNavigate={go} current={route} />
       <BottomDock
-        className="lg:hidden"
         ariaLabel="بخش‌ها"
         items={ROUTES}
         activeIndex={Math.max(0, ROUTES.findIndex((item) => item.id === route))}
@@ -117,130 +115,77 @@ export default function App() {
   );
 }
 
-function SiteHeader({ route, onNavigate }: { route: Route; onNavigate: (next: Route) => void }) {
+function SiteHeader({ current, onNavigate }: { current: Route; onNavigate: (next: Route) => void }) {
   const { health, healthError, setKeyDialogOpen, apiKey } = useWorkspace();
-  const needsKey = health?.auth_mode === "key_required" && !apiKey;
+  const keyRequired = health?.auth_mode === "key_required";
+  const needsKey = keyRequired && !apiKey;
   const status = healthError
-    ? { dot: "bg-destructive", text: "سرویس در دسترس نیست" }
+    ? { dot: "bg-destructive", text: "سرور جواب نمی‌دهد" }
     : health?.auth_mode === "misconfigured"
-      ? { dot: "bg-destructive", text: "کلید سرور تنظیم نشده" }
+      ? { dot: "bg-destructive", text: "تنظیم سرور ناقص است" }
       : needsKey
         ? { dot: "bg-warning", text: "کلید لازم است" }
         : health
-          ? { dot: "bg-success status-dot", text: "سرویس آماده است" }
-          : { dot: "bg-muted-foreground", text: "در حال بررسی…" };
-  const activeIndex = Math.max(0, ROUTES.findIndex((item) => item.id === route));
+          ? { dot: "bg-success status-dot", text: "سرور پاسخ می‌دهد" }
+          : { dot: "bg-muted-foreground", text: "بررسی وضعیت…" };
+
   const goHome = (event: React.MouseEvent) => {
     event.preventDefault();
     onNavigate("home");
   };
-  const openKey = () => setKeyDialogOpen(true);
 
   return (
-    <>
-      {/* Command deck: the logo, the six sections and the key, in one bar. */}
-      <header className="sticky top-0 z-40 hidden lg:block">
-        <div className="mx-auto w-full max-w-6xl bg-gradient-to-b from-background via-background/80 to-transparent px-6 pb-3 pt-3">
-          <div className="flex h-16 items-center gap-3 rounded-full border border-border/80 bg-background/80 pe-2 ps-2 shadow-overlay backdrop-blur-xl">
-            <a
-              href="#/home"
-              onClick={goHome}
-              className="flex shrink-0 items-center gap-2.5 rounded-full p-1"
-              aria-label="Article Finder، خانه"
-            >
-              <Emblem className="size-10 rounded-full ring-1 ring-border/70" />
-              <span className="min-w-0">
-                <span className="wordmark block whitespace-nowrap text-lg leading-6" dir="ltr" lang="en">
-                  Article <span className="text-brand">Finder</span>
-                </span>
-                <span className="block text-xs text-muted-foreground">کارگاه پژوهش شاهد‌محور</span>
-              </span>
-            </a>
-
-            <SegmentedNav
-              items={ROUTES}
-              activeIndex={activeIndex}
-              onSelect={(index) => {
-                const next = ROUTES[index];
-                if (next) onNavigate(next.id);
-              }}
-              ariaLabel="بخش‌ها"
-              layout="inline"
-              className="mx-auto rounded-full border border-border/60 bg-secondary/40 p-1"
-            />
-
-            <span
-              data-testid="engine-status-desktop"
-              className="hidden items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground xl:inline-flex"
-            >
-              <span className={cn("size-1.5 rounded-full", status.dot)} aria-hidden="true" />
-              {status.text}
-            </span>
-
-            <span className="h-6 w-px bg-border" aria-hidden="true" />
-
-            <button
-              type="button"
-              onClick={openKey}
-              aria-haspopup="dialog"
-              className={cn(
-                "inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-xs transition-colors",
-                needsKey
-                  ? "bg-warning/10 text-warning ring-1 ring-warning/30"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <KeyRound className="size-4" />
-              <span>{apiKey ? "کلید ذخیره شد" : "کلید دسترسی"}</span>
-              {needsKey && <span className="size-1.5 rounded-full bg-warning" aria-hidden="true" />}
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Slim bar: phones and tablets keep the dock, so this stays quiet. */}
-      <header className="sticky top-0 z-40 lg:hidden">
-        <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-3 border-b border-border bg-background/75 px-4 backdrop-blur-xl sm:px-6">
-          <a
-            href="#/home"
-            onClick={goHome}
-            className="flex min-w-0 flex-1 items-center gap-2 rounded-control py-1"
-            aria-label="Article Finder، خانه"
-          >
-            <Emblem className="size-9 shrink-0 rounded-full ring-1 ring-border/70" />
-            <span className="wordmark block truncate text-lg leading-6" dir="ltr" lang="en">
+    <header className="sticky top-0 z-40 px-3 pt-3 sm:px-4">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 rounded-full border border-border/80 bg-background/90 px-2 shadow-overlay backdrop-blur-xl sm:h-16 sm:gap-3 sm:px-3">
+        <a
+          href="#/home"
+          onClick={goHome}
+          className="flex min-w-0 items-center gap-2 rounded-full p-1 sm:gap-2.5"
+          aria-label="Article Finder، خانه"
+          aria-current={current === "home" ? "page" : undefined}
+        >
+          <Emblem className="size-9 shrink-0 rounded-full ring-1 ring-border/70 sm:size-10" />
+          <span className="min-w-0">
+            <span className="wordmark block truncate text-base leading-6 sm:text-lg" dir="ltr" lang="en">
               Article <span className="text-brand">Finder</span>
             </span>
-          </a>
+            <span className="hidden text-xs text-muted-foreground sm:block">کارگاه پژوهش شاهد‌محور</span>
+          </span>
+        </a>
+
+        <div className="ms-auto flex items-center gap-1.5 sm:gap-2">
           <span
             data-testid="engine-status"
             role="status"
             aria-label={status.text}
-            className="inline-flex items-center gap-1.5 rounded-full text-xs text-muted-foreground sm:border sm:border-border sm:px-2 sm:py-1"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border/70 px-2 py-1 text-xs text-muted-foreground sm:px-2.5"
           >
             <span className={cn("size-1.5 rounded-full", status.dot)} aria-hidden="true" />
             <span className="hidden sm:inline" data-testid="engine-status-text" aria-hidden="true">
               {status.text}
             </span>
           </span>
-          <Button
-            variant={needsKey ? "brand" : "outline"}
-            size="icon"
-            onClick={openKey}
-            aria-haspopup="dialog"
-            aria-label={apiKey ? "کلید دسترسی، ذخیره شده" : "کلید دسترسی"}
-            className="size-11"
-          >
-            <KeyRound className="size-4" />
-          </Button>
+
+          {keyRequired && (
+            <Button
+              variant={needsKey ? "brand" : "outline"}
+              size="icon"
+              onClick={() => setKeyDialogOpen(true)}
+              aria-haspopup="dialog"
+              aria-label={apiKey ? "کلید دسترسی، ذخیره شده" : "کلید دسترسی"}
+              className="size-11"
+            >
+              <KeyRound className="size-4" />
+            </Button>
+          )}
         </div>
-      </header>
-    </>
+      </div>
+    </header>
   );
 }
 
 function SiteFooter({ onNavigate }: { onNavigate: (route: Route) => void }) {
-  const { health } = useWorkspace();
+  const { health, setKeyDialogOpen } = useWorkspace();
   return (
     <footer className="border-t border-border">
       <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
@@ -249,11 +194,11 @@ function SiteFooter({ onNavigate }: { onNavigate: (route: Route) => void }) {
             <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
               <Sparkles className="size-4 text-brand" />
               <span className="wordmark" dir="ltr" lang="en">Article Finder</span>
-              <span className="font-normal text-muted-foreground">— ابزار صداقت پژوهشی</span>
+              <span className="font-normal text-muted-foreground">— شاهد، نه شعار</span>
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
-              این ابزار به‌جای «تأیید کردن»، شاهد می‌خواهد. هر وضعیتی که می‌بینی از فراداده و قاعده‌های همین
-              مخزن می‌آید؛ نه از ادعای این صفحه.
+              وضعیتی که می‌بینی از فراداده و قاعده‌های همین مخزن می‌آید. هیچ‌جا نمی‌گوید «تأیید شد»؛
+              می‌گوید چه شاهدی ثبت شده و چه چیزی ثبت نشده.
             </p>
           </div>
           <nav className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label="پیوندهای پانوشت">
@@ -270,12 +215,22 @@ function SiteFooter({ onNavigate }: { onNavigate: (route: Route) => void }) {
                 {item.label}
               </a>
             ))}
+            <button
+              type="button"
+              onClick={() => setKeyDialogOpen(true)}
+              aria-haspopup="dialog"
+              className="inline-flex min-h-11 items-center gap-1.5 px-2 hover:text-foreground"
+            >
+              <KeyRound className="size-3.5" />
+              کلید سرور
+            </button>
           </nav>
         </div>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
             <ShieldCheck className="size-4 text-success" />
-            نسخه‌ی {fa(health?.version ?? "1.1.0")} · خروجی‌ها همیشه از سرور خوانده می‌شوند
+            نسخه‌ی {fa(health?.version ?? "1.1.0")}
+            {health?.auth_mode === "key_required" ? " · این سرور با کلید کار می‌کند" : " · بدون کلید، آماده‌ی استفاده"}
           </span>
           <span dir="ltr" className="tabular-nums">
             article-finder · Crossref · OpenAlex · {fa(APP_YEAR)}
@@ -304,11 +259,11 @@ function OpenApiKeyDialog() {
     <Dialog
       open
       onOpenChange={setKeyDialogOpen}
-      title="کلید دسترسی به API"
+      title="کلید سرور"
       description={
         required
-          ? "این نسخه با کلید محافظت می‌شود. کلید فقط در همین نشست مرورگر نگه داشته می‌شود و جایی ذخیره نمی‌شود."
-          : "اگر سرور شما کلید می‌خواهد، همین‌جا واردش کن. کلید در حافظه‌ی نشست می‌ماند و با بستن مرورگر پاک می‌شود."
+          ? "این سرور با کلید محافظت می‌شود. کلید فقط تا بستن مرورگر می‌ماند و ذخیره نمی‌شود."
+          : "این نسخه بدون کلید کار می‌کند. اگر سرور خودت کلید دارد، همین‌جا واردش کن؛ کلید تا بستن مرورگر می‌ماند."
       }
       footer={
         <>
@@ -319,14 +274,16 @@ function OpenApiKeyDialog() {
               setApiKey(value.trim());
               setKeyDialogOpen(false);
               toast({
-                title: value.trim() ? "کلید ذخیره شد." : "کلید حذف شد.",
-                description: value.trim() ? "درخواست‌های بعدی با همین کلید فرستاده می‌شوند." : "درخواست‌ها بدون کلید فرستاده می‌شوند.",
+                title: value.trim() ? "کلید ذخیره شد" : "کلید برداشته شد",
+                description: value.trim()
+                  ? "از این به بعد درخواست‌ها با همین کلید می‌روند."
+                  : "درخواست‌ها بدون کلید می‌روند.",
                 variant: "success",
               });
             }}
             className="min-h-11"
           >
-            ذخیره در این نشست
+            ذخیره برای این نشست
           </Button>
           <Button variant="ghost" onClick={() => setKeyDialogOpen(false)} className="min-h-11">
             بستن
@@ -335,7 +292,7 @@ function OpenApiKeyDialog() {
       }
     >
       <div className="space-y-4">
-        <Field label="کلید دسترسی" hint="همان مقدار ARTICLE_FINDER_API_KEY روی سرور.">
+        <Field label="کلید" hint="همان مقداری که در متغیر ARTICLE_FINDER_API_KEY سرور گذاشته‌ای.">
           <Input
             dir="ltr"
             type="password"
@@ -349,7 +306,7 @@ function OpenApiKeyDialog() {
         </Field>
         {health?.capabilities && health.capabilities.length > 0 && (
           <div className="rounded-field border border-border bg-secondary/40 p-3">
-            <p className="mb-2 text-xs text-muted-foreground">قابلیت‌های فعال این سرور</p>
+            <p className="mb-2 text-xs text-muted-foreground">این سرور چه کارهایی می‌کند</p>
             <div className="flex flex-wrap gap-1.5">
               {health.capabilities.map((item) => (
                 <Badge key={item} variant="outline" dir="ltr" className="rounded-full border border-border px-2">
@@ -360,7 +317,7 @@ function OpenApiKeyDialog() {
           </div>
         )}
         <p className="text-xs text-muted-foreground">
-          کلید هیچ‌وقت در نشانی صفحه، گزارش یا فایل خروجی نوشته نمی‌شود؛ فقط در هدر{" "}
+          کلید در نشانی صفحه، گزارش یا فایل خروجی نوشته نمی‌شود؛ فقط در هدر{" "}
           <code dir="ltr" className="rounded bg-secondary px-1">
             Authorization
           </code>{" "}
@@ -370,4 +327,3 @@ function OpenApiKeyDialog() {
     </Dialog>
   );
 }
-

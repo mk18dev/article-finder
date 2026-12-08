@@ -32,9 +32,9 @@ const STATUS = [
   },
   {
     id: "server",
-    title: "چرا وضعیت را کلاینت نمی‌سازد",
+    title: "وضعیت از کجا می‌آید",
     content:
-      "داشبورد فقط شاهد جمع می‌کند. هر وضعیتی که می‌بینی از پاسخ سرور می‌آید که خودش اسکریپت‌های همین مخزن را اجرا می‌کند. دستکاری ظاهری صفحه، حکم را عوض نمی‌کند.",
+      "این صفحه فقط شاهد جمع می‌کند. هر وضعیتی که می‌بینی از پاسخ سرور می‌آید و سرور خودش اسکریپت‌های همین مخزن را اجرا می‌کند. عوض‌کردن ظاهر صفحه، حکم را تغییر نمی‌دهد.",
   },
 ];
 
@@ -44,10 +44,10 @@ export function HelpView({ onNavigate }: { onNavigate: (route: Route) => void })
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <p className="text-xs font-medium text-brand">راهنمای کوتاه</p>
-          <h1 className="mt-1 text-2xl sm:text-2xl">قاعده‌ها، پیش از اولین کلیک</h1>
+          <h1 className="mt-1 text-2xl sm:text-2xl">قاعده‌ها را قبل از شروع بخوان</h1>
           <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
-            این صفحه سه چیز را روشن می‌کند: شاهد معتبر چه شکلی است، حکم چطور ساخته می‌شود و چه چیزی از این
-            ابزار انتظار نداریم.
+            این صفحه سه چیز را روشن می‌کند: شاهد معتبر چه شکلی است، حکم چطور ساخته می‌شود و از این ابزار
+            چه انتظاری نباید داشت.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button variant="brand" onClick={() => onNavigate("workspace")} className="min-h-11">

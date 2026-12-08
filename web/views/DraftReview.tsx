@@ -42,11 +42,11 @@ export function DraftReview() {
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-xs font-medium text-brand">ابزار دوم</p>
+        <p className="text-xs font-medium text-brand">سنجش پیش‌نویس</p>
         <h1 className="mt-1 text-2xl sm:text-2xl">پیش‌نویس را با همان قواعد بسنج</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-          ده بخش استاندارد مقاله، از عنوان تا منابع. قواعد خودکار از متن استخراج می‌شوند و موارد داوری فقط با
-          قضاوت ثبت‌شده تغییر می‌کنند؛ هیچ بخشی خودبه‌خود تأیید نمی‌شود.
+          ده بخش استاندارد مقاله، از عنوان تا منابع را می‌سنجد. قواعد خودکار از خود متن خوانده می‌شوند و
+          موارد داوری تا وقتی قضاوتشان را ثبت نکنی، در انتظار می‌مانند.
         </p>
       </div>
 
