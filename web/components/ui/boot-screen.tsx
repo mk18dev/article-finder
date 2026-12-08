@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Emblem, MakerBadge } from "@/components/ui/brand";
-import { fa } from "@/lib/utils";
+import { cn, fa } from "@/lib/utils";
 
 // The wave brings framer-motion with it, so it loads as its own chunk while the
 // splash is already on screen; the static bars below hold the exact same box.
@@ -45,6 +45,25 @@ function stepFor(progress: number) {
 export function BootScreen() {
   const [phase, setPhase] = React.useState<Phase>("loading");
   const [progress, setProgress] = React.useState(0);
+  // The app emblem and the maker badge are two separate files; hold both back
+  // until both have decoded, so the two marks arrive as one block, not one
+  // after the other. The timeout keeps a slow image from stalling the splash.
+  const [marksReady, setMarksReady] = React.useState(false);
+
+  React.useEffect(() => {
+    let alive = true;
+    const images = Array.from(document.querySelectorAll<HTMLImageElement>(".boot-screen img"));
+    const decoded = Promise.all(
+      images.map((image) => (image.decode ? image.decode().catch(() => undefined) : Promise.resolve())),
+    );
+    const fallback = new Promise((resolve) => window.setTimeout(resolve, 800));
+    void Promise.race([decoded, fallback]).then(() => {
+      if (alive) setMarksReady(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   React.useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -95,22 +114,29 @@ export function BootScreen() {
     >
       <div className="boot-aura" aria-hidden="true" />
       <div className="relative flex w-full max-w-sm flex-col items-center gap-5 text-center">
-        <div className="relative flex items-center justify-center">
-          <span className="boot-ring" aria-hidden="true" />
-          <span className="boot-halo" aria-hidden="true" />
-          <div className="relative rounded-full border border-border/60 bg-background/70 p-2 shadow-overlay">
-            <Emblem className="size-36 rounded-full md:size-44" />
+        <div
+          className={cn(
+            "boot-marks flex flex-col items-center gap-5 transition-opacity duration-200",
+            marksReady ? "opacity-100" : "opacity-0",
+          )}
+        >
+          <div className="relative flex items-center justify-center">
+            <span className="boot-ring" aria-hidden="true" />
+            <span className="boot-halo" aria-hidden="true" />
+            <div className="relative rounded-full border border-border/60 bg-background/70 p-2 shadow-overlay">
+              <Emblem className="size-36 rounded-full md:size-44" />
+            </div>
           </div>
-        </div>
 
-        {/* The maker's mark sits directly under the emblem, at a readable size. */}
-        <span className="flex items-center gap-2 rounded-full border border-border/80 bg-background px-3 py-1.5 shadow-overlay">
-          <MakerBadge className="size-9 rounded-full" />
-          <span className="wordmark text-sm leading-5" dir="ltr" lang="en">
-            MK18
+          {/* The maker's mark sits directly under the emblem, at a readable size. */}
+          <span dir="ltr" className="flex items-center gap-3">
+            <MakerBadge className="size-16 shrink-0 rounded-field shadow-overlay md:size-20" />
+            <span className="flex flex-col text-start">
+              <span className="wordmark text-xs leading-5 text-muted-foreground">Cooked Up By</span>
+              <span className="wordmark text-base leading-6 text-foreground">MK18.Dev</span>
+            </span>
           </span>
-          <span className="text-xs text-muted-foreground">ساخت و نگهداری</span>
-        </span>
+        </div>
 
         <div>
           <p className="wordmark text-2xl" dir="ltr" lang="en">

@@ -707,9 +707,19 @@ def main() -> int:
             boot_page.add_init_script(
                 """
                 window.__bootSeen = false;
+                window.__marks = null;
                 new MutationObserver(function () {
                   if (document.querySelector('.boot-screen')) window.__bootSeen = true;
                 }).observe(document, { childList: true, subtree: true });
+                (function watch() {
+                  var group = document.querySelector('.boot-marks');
+                  if (!window.__marks && group && parseFloat(getComputedStyle(group).opacity) > 0.5) {
+                    window.__marks = Array.prototype.map.call(group.querySelectorAll('img'), function (image) {
+                      return { src: image.getAttribute('src'), complete: image.complete, width: image.naturalWidth };
+                    });
+                  }
+                  if (!window.__marks) requestAnimationFrame(watch);
+                })();
                 """
             )
             try:
@@ -717,6 +727,11 @@ def main() -> int:
                 boot_page.goto(BASE_URL, wait_until="networkidle", timeout=20_000)
                 if not boot_page.evaluate("() => window.__bootSeen === true"):
                     raise AssertionError("the boot screen never mounted")
+                marks = boot_page.evaluate("() => window.__marks")
+                if not marks or len(marks) != 2:
+                    raise AssertionError(f"boot marks were not revealed together: {marks!r}")
+                if not all(item["complete"] and item["width"] > 0 for item in marks):
+                    raise AssertionError(f"a boot mark was revealed before it decoded: {marks!r}")
                 expect(boot_page.locator(".boot-screen")).to_have_count(0, timeout=5_000)
             finally:
                 boot_page.close()
