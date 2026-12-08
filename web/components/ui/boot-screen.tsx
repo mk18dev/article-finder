@@ -2,12 +2,30 @@ import * as React from "react";
 import { Emblem, MakerBadge } from "@/components/ui/brand";
 import { fa } from "@/lib/utils";
 
+// The wave brings framer-motion with it, so it loads as its own chunk while the
+// splash is already on screen; the static bars below hold the exact same box.
+const SymmetricWave = React.lazy(() => import("@/components/ui/symmetric-wave"));
+
+function WavePlaceholder() {
+  return (
+    <div className="mb-1 flex h-10 items-center justify-center gap-1.5" aria-hidden="true">
+      {[0, 1, 2, 3, 4, 3, 2, 1, 0].map((step, index) => (
+        <span
+          key={index}
+          className="w-1.5 rounded-full bg-brand/80"
+          style={{ height: 8 + step * 4 }}
+        />
+      ))}
+    </div>
+  );
+}
+
 type Phase = "loading" | "leaving" | "done";
 
 const STEPS = [
-  { at: 0, label: "بارگذاری رابط" },
-  { at: 38, label: "آماده‌سازی موتور" },
-  { at: 76, label: "تنظیم چیدمان" },
+  { at: 0, label: "چیدن قاب" },
+  { at: 34, label: "بارگذاری نشان و فونت" },
+  { at: 68, label: "آماده‌سازی کارگاه" },
   { at: 100, label: "آماده" },
 ];
 
@@ -20,10 +38,9 @@ function stepFor(progress: number) {
 }
 
 /**
- * The first screen: the emblem, a real progress bar and the maker's badge.
- * It holds for one short beat, waits for the webfont, then fades out. The bar
- * tracks time rather than a fake percentage, and reduced motion gets a still
- * frame with the same information.
+ * The first screen: the emblem, the maker's mark under it, and a wave that
+ * moves while the app settles. The bar tracks real time rather than a made-up
+ * percentage, and reduced motion gets the same information without movement.
  */
 export function BootScreen() {
   const [phase, setPhase] = React.useState<Phase>("loading");
@@ -31,7 +48,9 @@ export function BootScreen() {
 
   React.useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const total = reduce ? 260 : 1250;
+    // Long enough to read the mark, short enough not to be a toll booth.
+    const total = reduce ? 900 : 2200;
+    const safety = reduce ? 1400 : 3200;
     const started = performance.now();
     let frame = 0;
     let closed = false;
@@ -49,14 +68,14 @@ export function BootScreen() {
       closed = true;
       setProgress(100);
       setPhase("leaving");
-      window.setTimeout(() => setPhase("done"), reduce ? 0 : 300);
+      window.setTimeout(() => setPhase("done"), reduce ? 0 : 350);
     };
 
     const fonts =
       "fonts" in document ? document.fonts.ready.then(() => undefined).catch(() => undefined) : Promise.resolve();
     const beat = new Promise((resolve) => window.setTimeout(resolve, total));
-    const safety = new Promise((resolve) => window.setTimeout(resolve, reduce ? 400 : 2400));
-    void Promise.race([Promise.all([fonts, beat]), safety]).then(close);
+    const cap = new Promise((resolve) => window.setTimeout(resolve, safety));
+    void Promise.race([Promise.all([fonts, beat]), cap]).then(close);
 
     return () => {
       cancelAnimationFrame(frame);
@@ -65,51 +84,57 @@ export function BootScreen() {
   }, []);
 
   if (phase === "done") return null;
+  const leaving = phase === "leaving";
 
   return (
     <div
       className={`boot-screen fixed inset-0 flex items-center justify-center bg-background px-6 ${
-        phase === "leaving" ? "boot-screen--leaving" : ""
+        leaving ? "boot-screen--leaving" : ""
       }`}
-      aria-hidden={phase === "leaving" ? true : undefined}
+      aria-hidden={leaving ? true : undefined}
     >
       <div className="boot-aura" aria-hidden="true" />
-      <div className="relative flex w-full max-w-sm flex-col items-center gap-6 text-center">
+      <div className="relative flex w-full max-w-sm flex-col items-center gap-5 text-center">
         <div className="relative flex items-center justify-center">
           <span className="boot-ring" aria-hidden="true" />
           <span className="boot-halo" aria-hidden="true" />
-          <div className="relative mb-4 rounded-full border border-border/60 bg-background/70 p-2 shadow-overlay">
-            <Emblem className="size-32 rounded-full md:size-40" />
-            {/* The maker mark sits under the emblem, like a punch mark under a seal. */}
-            <div className="absolute inset-x-0 -bottom-4 flex justify-center">
-              <span className="flex items-center gap-1.5 rounded-full border border-border/80 bg-background px-2 py-1 shadow-overlay">
-                <MakerBadge className="size-6 rounded-full" />
-                <span className="wordmark text-xs leading-4" dir="ltr" lang="en">
-                  MK18
-                </span>
-              </span>
-            </div>
+          <div className="relative rounded-full border border-border/60 bg-background/70 p-2 shadow-overlay">
+            <Emblem className="size-36 rounded-full md:size-44" />
           </div>
         </div>
+
+        {/* The maker's mark sits directly under the emblem, at a readable size. */}
+        <span className="flex items-center gap-2 rounded-full border border-border/80 bg-background px-3 py-1.5 shadow-overlay">
+          <MakerBadge className="size-9 rounded-full" />
+          <span className="wordmark text-sm leading-5" dir="ltr" lang="en">
+            MK18
+          </span>
+          <span className="text-xs text-muted-foreground">ساخت و نگهداری</span>
+        </span>
 
         <div>
           <p className="wordmark text-2xl" dir="ltr" lang="en">
             Article <span className="text-brand">Finder</span>
           </p>
-          <p className="mt-1 text-sm text-muted-foreground">کارگاه پژوهش شاهد‌محور</p>
+          <p className="mt-1 text-sm text-muted-foreground">کارگاهی که به هر ادعا شاهد می‌خواهد</p>
         </div>
 
-        <div className="w-full">
-          <div className="h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden="true">
-            <div className="boot-bar h-full rounded-full" style={{ width: `${progress}%` }}>
-              <span className="boot-sheen" aria-hidden="true" />
-            </div>
-          </div>
-          <div className="mt-2 flex items-center justify-between gap-3 text-xs text-muted-foreground">
+        <div
+          className="w-full"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+          aria-valuetext={`${fa(progress)} درصد`}
+          aria-label="آماده‌سازی برنامه"
+        >
+          <React.Suspense fallback={<WavePlaceholder />}>
+            <SymmetricWave className="mb-1" />
+          </React.Suspense>
+          <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
             <span>{stepFor(progress)}</span>
             <span className="tabular-nums">{fa(progress)}٪</span>
           </div>
-          <p className="sr-only">در حال بارگذاری برنامه. لطفاً کمی صبر کنید.</p>
         </div>
       </div>
     </div>

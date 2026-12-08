@@ -627,9 +627,13 @@ class handler(BaseHTTPRequestHandler):
             return False
 
     def _auth_mode(self) -> str:
+        # A key turns the server into a private deployment; without one it runs
+        # public, on Vercel included, so a fresh deploy works with no setup.
+        # ARTICLE_FINDER_PUBLIC_MODE=0 keeps the old strict behaviour for people
+        # who would rather fail closed than serve without a key.
         if os.environ.get("ARTICLE_FINDER_API_KEY", ""):
             return "key_required"
-        if os.environ.get("VERCEL") == "1" and os.environ.get("ARTICLE_FINDER_PUBLIC_MODE") != "1":
+        if os.environ.get("ARTICLE_FINDER_PUBLIC_MODE", "1") == "0":
             return "misconfigured"
         return "public"
 
@@ -747,7 +751,7 @@ class handler(BaseHTTPRequestHandler):
         if self._auth_mode() == "misconfigured":
             self._send(503, {
                 "ok": False,
-                "error": "کلید API در محیط production تنظیم نشده است؛ ARTICLE_FINDER_API_KEY را تنظیم کن یا public mode را صریحاً فعال کن.",
+                "error": "این سرور به‌خواسته‌ی خودش کلید می‌خواهد ولی کلیدی تنظیم نشده؛ ARTICLE_FINDER_API_KEY را بگذار یا ARTICLE_FINDER_PUBLIC_MODE را به 1 برگردان.",
             })
             return
         if not self._authorized():

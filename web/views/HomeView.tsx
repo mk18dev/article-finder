@@ -39,22 +39,22 @@ const PeakChart = React.lazy(() => import("@/components/ui/peak-chart"));
 const FLOW = [
   {
     title: "طرح جست‌وجو",
-    description: "کلیدواژه‌ی مجاز را با موضوع پژوهش ترکیب می‌کنی؛ همین ترکیب، شاهد دروازه‌ی S3 می‌شود.",
+    description: "موضوع را با کلیدواژه‌ای که خودت انتخاب می‌کنی ترکیب می‌کنی. همین ترکیب، شاهد گام S3 می‌شود.",
     icon: FileSearch,
   },
   {
-    title: "کشف نامزد",
-    description: "Crossref کتاب‌شناختی می‌گردد و نشانی و زمان دقیق جست‌وجو را ثبت می‌کند. نتیجه هنوز «منبع» نیست.",
+    title: "پیدا کردن نامزد",
+    description: "Crossref می‌گردد و نشانی و ساعت جست‌وجو را می‌نویسد. نتیجه‌ای که می‌بینی هنوز «منبع» نیست.",
     icon: Waypoints,
   },
   {
     title: "یازده دروازه",
-    description: "برای هر منبع، شاهد هر دروازه را ثبت می‌کنی؛ سرور همان شاهد را با فراداده و قاعده می‌سنجد.",
+    description: "برای هر منبع، شاهد هر دروازه را ثبت می‌کنی. سرور همان شاهد را با فراداده و قاعده می‌سنجد.",
     icon: Fingerprint,
   },
   {
     title: "حکم و خروجی",
-    description: "تأیید فقط وقتی است که هر یازده دروازه رد شود. جدول و رکورد شواهد را می‌گیری.",
+    description: "سبز شدن فقط وقتی است که هر یازده دروازه شاهد داشته باشد. بعد جدول و پروندهٔ شواهد را می‌گیری.",
     icon: ClipboardCheck,
   },
 ];
@@ -62,27 +62,27 @@ const FLOW = [
 const FAQ = [
   {
     id: "why-pending",
-    title: "چرا بیشتر منابع «در انتظار» می‌مانند؟",
+    title: "چرا بیشتر منابع در انتظار می‌مانند؟",
     content:
-      "چون شاهد ناقص است، نه چون ابزار خراب است. دروازه‌ای که شاهدش ثبت نشده یا نشانی و محل دقیق ندارد، در انتظار می‌ماند. این تصمیم عمدی است تا «سبز» به معنای «تأییدشده» باشد.",
+      "چون شاهدشان کامل نیست، نه چون ابزار خراب است. دروازه‌ای که شاهد یا نشانی دقیق ندارد، در انتظار می‌ماند. این کار عمدی است تا «سبز» فقط وقتی باشد که شاهدی هست.",
   },
   {
     id: "tier",
-    title: "رتبه را من اعلام می‌کنم یا ابزار؟",
+    title: "رتبه را من می‌گویم یا ابزار؟",
     content:
-      "هر دو. رتبه‌ی اعلامی تو با رتبه‌ای که از شواهد همان صفحه محاسبه می‌شود مقایسه می‌شود. اگر یکی نباشند، دروازه رد می‌شود؛ رتبه‌ی بدون شاهد، رتبه نیست.",
+      "هر دو را با هم می‌سنجیم. رتبه‌ای که اعلام می‌کنی با رتبه‌ای که از شواهد همان صفحه درمی‌آید مقایسه می‌شود. اگر یکی نباشند، دروازه رد می‌شود؛ رتبهٔ بی‌شاهد، رتبه نیست.",
   },
   {
     id: "pdf",
-    title: "PDF مقاله را از کجا می‌آورم؟",
+    title: "PDF مقاله را از کجا بیاورم؟",
     content:
-      "از مسیر قانونی: صفحه‌ی ناشر، مخزن دانشگاه یا نسخه‌ی دسترسی آزاد. استودیوی PDF فقط فایلی را که خودت داری، در مرورگر نمایش می‌دهد و هیچ فایلی را جای دیگری نمی‌فرستد.",
+      "از راه قانونی: صفحهٔ ناشر، مخزن دانشگاه یا نسخهٔ دسترسی آزاد. استودیوی PDF فقط فایلی را که خودت داری در مرورگر نشان می‌دهد و جایی نمی‌فرستد.",
   },
   {
     id: "privacy",
     title: "داده‌های من کجا می‌رود؟",
     content:
-      "شواهد فقط به همین سرویس می‌رود تا اعتبارسنجی شود. فایل PDF در مرورگر می‌ماند. کلید دسترسی در حافظه‌ی نشست است و با بستن مرورگر پاک می‌شود.",
+      "فقط شواهد، آن هم برای اعتبارسنجی، به همین سرویس می‌رود. فایل PDF در مرورگر می‌ماند. کلید سرور، اگر لازم باشد، تا بستن مرورگر می‌ماند و ذخیره نمی‌شود.",
   },
 ];
 
@@ -152,8 +152,8 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
               <span className="text-gradient-warm">با شاهد بسنج.</span>
             </h1>
             <p className="reveal reveal-3 mt-4 max-w-xl text-sm text-muted-foreground sm:text-base">
-              مقاله‌یاب همین روند را اجرا می‌کند: جست‌وجوی واقعی، یازده دروازه‌ی شاهددار و حکمی که
-              فقط سرور می‌دهد. هیچ تیک نمایشی و هیچ «تأیید ساختگی» در کار نیست.
+              مقاله‌یاب همین مسیر را اجرا می‌کند: جست‌وجوی واقعی در Crossref، یازده دروازه که هر کدام
+              شاهد می‌خواهد، و حکمی که سرور می‌دهد. تیک‌زدن در صفحه، حکم را عوض نمی‌کند.
             </p>
             <div className="reveal reveal-4 mt-7 flex flex-wrap items-center gap-3">
               <Button variant="brand" size="lg" onClick={() => onNavigate("workspace")} className="min-h-11">
@@ -237,7 +237,7 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
         <div className="space-y-4 lg:col-span-7">
           <p className="text-xs font-medium text-brand">نمای مسیر</p>
           <h2 id="mix-title" className="text-2xl">
-            مسیر را روی نمودار ببین، نه در حافظه.
+            قدم‌ها را روی نمودار ببین.
           </h2>
           <p className="text-sm text-muted-foreground">
             هر نقطه‌ی این نمودار از فهرست قدم‌های مخزن خوانده می‌شود: تعداد قدم‌های هر فاز، یا تعداد
@@ -262,7 +262,7 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
           <div>
             <p className="text-xs font-medium text-brand">گردش کار</p>
             <h2 id="flow-title" className="mt-1 text-2xl">
-              چهار گام، بدون میان‌بر
+              چهار گام کار
             </h2>
           </div>
           <Button variant="ghost" onClick={() => onNavigate("help")} className="min-h-11">
@@ -332,9 +332,9 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
           <CardHeader className="flex-row items-start justify-between gap-3">
             <div>
               <p className="text-xs text-brand">مرجع روش</p>
-              <CardTitle className="mt-1">دو فصل، یک قاعده</CardTitle>
+              <CardTitle className="mt-1">از طرح پرسش تا نگارش</CardTitle>
               <CardDescription>
-                یک مسیر روشن از طرح پرسش تا خروجی؛ هر گام به یک یا چند دروازه وصل است.
+                هر گام یک یا چند دروازه را پوشش می‌دهد؛ از پیدا کردن پرسش تا نوشتن مقاله.
               </CardDescription>
             </div>
             <ScrollText className="size-5 shrink-0 text-muted-foreground" />
@@ -401,7 +401,7 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
         <div>
           <p className="text-xs font-medium text-brand">پرسش‌های رایج</p>
           <h2 id="faq-title" className="mt-1 text-2xl">
-            چیزهایی که باید بدانی
+            پاسخ کوتاه به پرسش‌های رایج
           </h2>
         </div>
         <Accordion items={FAQ} multiple defaultOpen={["why-pending"]} />

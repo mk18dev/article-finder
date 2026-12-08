@@ -85,8 +85,8 @@ export function DeckMap() {
           <p className="text-xs font-medium text-brand">مرجع</p>
           <h1 className="mt-1 text-2xl sm:text-2xl">نقشه‌ی ۵۳ قدم</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            هر قدم با صفحه‌ی خودش و دروازه‌هایی که تغذیه می‌کند. علامت‌گذاری «مرور کردم» فقط برای خودت است و
-            جایی فرستاده نمی‌شود.
+            هر قدم صفحه‌ی خودش را دارد و می‌گوید کدام دروازه‌ها را پوشش می‌دهد. علامت‌گذاری «مرور کردم» فقط
+            برای خودت است و جایی فرستاده نمی‌شود.
           </p>
         </div>
         <div className="flex items-center gap-3">
