@@ -56,7 +56,7 @@ export function BootScreen() {
     const decoded = Promise.all(
       images.map((image) => (image.decode ? image.decode().catch(() => undefined) : Promise.resolve())),
     );
-    const fallback = new Promise((resolve) => window.setTimeout(resolve, 800));
+    const fallback = new Promise((resolve) => window.setTimeout(resolve, 1600));
     void Promise.race([decoded, fallback]).then(() => {
       if (alive) setMarksReady(true);
     });
