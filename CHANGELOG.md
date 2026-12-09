@@ -6,7 +6,7 @@ All notable changes to this skill and web app. Format: [Keep a Changelog](https:
 
 ### A quieter splash, and a splash kit you can carry to other projects
 - The splash no longer prints «گام ۳ از ۳» under the wave, and the skip control is now an icon-only 44px «×» with `aria-label="رد کردن"` instead of a text button. The counter was a second progress claim next to a bar that is deliberately indeterminate; the visible label is now only the real stage («بارگذاری نشان‌ها» → «آماده‌سازی فونت» → «آماده‌سازی کارگاه» → «آماده»). Dismissing still works with a click or pointer press anywhere, `Escape`, `Enter`, `Space`, and the button, and the 6s/3s/600ms timings are unchanged.
-- `Shared/SplashKit` is a framework-free pack for the next project: `MASTER-PROMPT.md` (a fill-in prompt that pins the timings, the icon-only skip and the no-fake-percentage rule), `SPEC.md` (behaviour contract plus an acceptance checklist), `splash.html` (one self-contained file, configured with `data-*`), and `splash.tsx` (the same behaviour in React, no Tailwind).
+- `Shared/SplashKit.md` is a single-file pack for the next project: the fill-in master prompt, the behaviour contract with an acceptance checklist, and both implementations (a self-contained `data-*` HTML file and a React component without Tailwind) in one document, so a teammate needs one attachment and only the app's logo.
 - Tests: the unit test now asserts that «گام» and «رد کردن» do not appear as visible text; the browser suite still clicks the skip by test id and checks the splash has no «٪» or «درصد».
 
 ### A brand-only header, the key in the help menu, and a log line per response
