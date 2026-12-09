@@ -144,7 +144,7 @@ python3 -m unittest discover -s tests -t tests -v
 
 The suite is network-free and additionally covers source evidence gates, citation identity/update checks, APA/IEEE in-text crosswalk, PRISMA count reconciliation, thematic evidence synthesis, claim-to-source mapping, duplicate conflicts, URL/redirect policy, response-size limits and the original draft/PDF regressions. GitHub Actions runs it on Python 3.10–3.13.
 
-The browser suite (`tests/browser_smoke.py`, Chromium/Firefox/WebKit) covers the six routes at 360/390/768/1440px, axe-core with the WCAG 2.2 AA tags, the splash contract and timings, and the accessibility rules axe does not test: WCAG 1.4.10 reflow at 640×512 and 320×640, 1.4.12 text spacing, 44px targets, and keyboard-only navigation. `tests/lighthouse_budget.py` turns a Lighthouse JSON report into a pass/fail budget, and `npm --prefix web run test:coverage` gates the dashboard unit suite on measured coverage (60% statements, 68% branches). The dashboard job runs on Node 22 and 24.
+The browser suite (`tests/browser_smoke.py`, Chromium/Firefox/WebKit) covers the six routes at 360/390/768/1440px, axe-core with the WCAG 2.2 AA tags, the splash contract and timings, and the accessibility rules axe does not test: WCAG 1.4.10 reflow at 640×512 and 320×640, 1.4.12 text spacing, 44px targets, and keyboard-only navigation. `tests/lighthouse_budget.py` turns a Lighthouse JSON report into a pass/fail budget (accessibility, best-practices, SEO, FCP and CLS are hard gates; performance is a regression ratchet against `tests/lighthouse-baseline.json`, and [`docs/performance.md`](docs/performance.md) records the measured numbers and why they are still low), and `npm --prefix web run test:coverage` gates the dashboard unit suite on measured coverage (60% statements, 68% branches). The dashboard job runs on Node 22 and 24.
 
 Field vitals from real visits arrive as one `web_vitals` JSON line per visit in the platform log; `scripts/web_api.py` never records a URL, a user agent or an address, and the local JSON logger writes to stderr, so a log drain on the host is the only missing piece for a dashboard. A scheduled `uptime.yml` probe checks the production API and two routes twice an hour and needs no extra service.
 
@@ -169,6 +169,7 @@ scripts/              search_databases · verify_source · verdict · verify_cit
 tests/                regression tests for every script and package
 examples/             fixtures whose real output the docs show
 web/                  React + Vite dashboard (components, lib, views, dist)
+docs/                 design and performance notes (docs/performance.md)
 api/index.py          Vercel function entry point
 tools/pack_skill.py   builds dist/article-finder.skill
 ```

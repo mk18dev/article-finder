@@ -4,16 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { Skeleton } from "@/components/ui/skeleton";
 import { HomeView } from "@/views/HomeView";
-import { Workspace } from "@/components/Workspace";
-import { DeckMap } from "@/views/DeckMap";
-import { DraftReview } from "@/views/DraftReview";
-import { HelpView } from "@/views/HelpView";
 import { BootScreen } from "@/components/ui/boot-screen";
 import { Emblem } from "@/components/ui/brand";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { BottomDock } from "@/components/ui/bottom-dock";
-import { PdfStudio } from "@/views/PdfStudio";
 import { useWorkspace } from "@/lib/workspace";
 import { fa } from "@/lib/utils";
 import {
@@ -32,6 +28,28 @@ type Route = "home" | "workspace" | "deck" | "draft" | "pdf" | "help";
 
 // The PDF engine is heavy; it downloads only when a file is picked (see lib/pdf).
 const DataRain = React.lazy(() => import("@/components/ui/data-rain"));
+
+// Each route after the home view is its own chunk. The first paint carries the
+// shell and the home view, not the workspace editor, the deck map, the PDF
+// studio and the help copy; Lighthouse showed the single 401KB bundle costing
+// ~6s of script evaluation on a throttled phone before anything else could
+// happen. The home view stays eager: a Suspense fallback on the first route
+// swapped a short skeleton for the tall hero and scored CLS 1.0.
+const Workspace = React.lazy(() =>
+  import("@/components/Workspace").then((module) => ({ default: module.Workspace })),
+);
+const DeckMap = React.lazy(() =>
+  import("@/views/DeckMap").then((module) => ({ default: module.DeckMap })),
+);
+const DraftReview = React.lazy(() =>
+  import("@/views/DraftReview").then((module) => ({ default: module.DraftReview })),
+);
+const PdfStudio = React.lazy(() =>
+  import("@/views/PdfStudio").then((module) => ({ default: module.PdfStudio })),
+);
+const HelpView = React.lazy(() =>
+  import("@/views/HelpView").then((module) => ({ default: module.HelpView })),
+);
 
 const ROUTES: {
   id: Route;
@@ -102,18 +120,35 @@ export default function App() {
       />
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 pb-16 pt-4 outline-none sm:px-6">
         <div key={route} className="page-enter">
-          <ErrorBoundary resetKey={route}>
-            {route === "home" && <HomeView onNavigate={go} />}
-            {route === "workspace" && <Workspace />}
-            {route === "deck" && <DeckMap />}
-            {route === "draft" && <DraftReview />}
-            {route === "pdf" && <PdfStudio />}
-            {route === "help" && <HelpView onNavigate={go} />}
-          </ErrorBoundary>
+          <React.Suspense fallback={<RouteFallback />}>
+            <ErrorBoundary resetKey={route}>
+              {route === "home" && <HomeView onNavigate={go} />}
+              {route === "workspace" && <Workspace />}
+              {route === "deck" && <DeckMap />}
+              {route === "draft" && <DraftReview />}
+              {route === "pdf" && <PdfStudio />}
+              {route === "help" && <HelpView onNavigate={go} />}
+            </ErrorBoundary>
+          </React.Suspense>
         </div>
       </main>
       <SiteFooter onNavigate={go} />
       <ApiKeyDialog />
+    </div>
+  );
+}
+
+function RouteFallback() {
+  return (
+    <div className="space-y-4" role="status" aria-live="polite" aria-busy="true">
+      <span className="sr-only">در حال آوردن این بخش…</span>
+      <Skeleton className="h-8 w-40" />
+      <Skeleton className="h-24 w-full" />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Skeleton className="h-20" />
+        <Skeleton className="h-20" />
+        <Skeleton className="h-20" />
+      </div>
     </div>
   );
 }
