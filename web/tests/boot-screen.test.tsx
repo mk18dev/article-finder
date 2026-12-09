@@ -1,0 +1,55 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BootScreen } from "@/components/ui/boot-screen";
+
+describe("boot screen", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("names the stage it is on and never shows a percentage", () => {
+    const { container } = render(<BootScreen />);
+    const label = screen.getByTestId("boot-stage").textContent ?? "";
+    expect(["بارگذاری نشان‌ها", "آماده‌سازی فونت", "آماده‌سازی کارگاه", "آماده"]).toContain(label);
+    expect(container.textContent).toContain("گام");
+    expect(container.textContent).not.toContain("٪");
+    const bar = screen.getByRole("progressbar");
+    // Indeterminate: no aria-valuenow the app did not measure.
+    expect(bar.getAttribute("aria-valuenow")).toBeNull();
+    expect(bar.getAttribute("aria-valuetext")).toBeTruthy();
+  });
+
+  it("leaves the DOM after the first visit delay", async () => {
+    const { container } = render(<BootScreen />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    act(() => {
+      vi.advanceTimersByTime(2600);
+    });
+    expect(container.querySelector(".boot-screen")).toBeNull();
+  });
+
+  it("closes at once when the skip button is pressed", async () => {
+    const { container } = render(<BootScreen />);
+    fireEvent.click(screen.getByTestId("boot-skip"));
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(container.querySelector(".boot-screen")).toBeNull();
+    expect(window.sessionStorage.getItem("article-finder-boot-seen")).toBe("1");
+  });
+
+  it("closes on Escape too", async () => {
+    const { container } = render(<BootScreen />);
+    fireEvent.keyDown(window, { key: "Escape" });
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(container.querySelector(".boot-screen")).toBeNull();
+  });
+});
