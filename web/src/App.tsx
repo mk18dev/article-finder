@@ -11,6 +11,7 @@ import { DraftReview } from "@/views/DraftReview";
 import { HelpView } from "@/views/HelpView";
 import { BootScreen } from "@/components/ui/boot-screen";
 import { Emblem } from "@/components/ui/brand";
+import { ErrorBoundary } from "@/components/error-boundary";
 import { BottomDock } from "@/components/ui/bottom-dock";
 import { PdfStudio } from "@/views/PdfStudio";
 import { useWorkspace } from "@/lib/workspace";
@@ -101,12 +102,14 @@ export default function App() {
       />
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 pb-16 pt-4 outline-none sm:px-6">
         <div key={route} className="page-enter">
-          {route === "home" && <HomeView onNavigate={go} />}
-          {route === "workspace" && <Workspace />}
-          {route === "deck" && <DeckMap />}
-          {route === "draft" && <DraftReview />}
-          {route === "pdf" && <PdfStudio />}
-          {route === "help" && <HelpView onNavigate={go} />}
+          <ErrorBoundary resetKey={route}>
+            {route === "home" && <HomeView onNavigate={go} />}
+            {route === "workspace" && <Workspace />}
+            {route === "deck" && <DeckMap />}
+            {route === "draft" && <DraftReview />}
+            {route === "pdf" && <PdfStudio />}
+            {route === "help" && <HelpView onNavigate={go} />}
+          </ErrorBoundary>
         </div>
       </main>
       <SiteFooter onNavigate={go} />

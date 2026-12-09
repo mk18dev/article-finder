@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -549,9 +550,13 @@ def main() -> int:
             page.locator('[data-testid="add-selected"]').click()
             reviewer = page.locator('[data-testid="reviewer"]')
             expect(reviewer).to_be_visible()
-            verify_buttons = page.locator('[data-testid="verify"]')
+            verify_buttons = page.locator('[data-testid^="verify-"]')
             if verify_buttons.count() != 2:
                 raise AssertionError(f"expected two verify buttons, got {verify_buttons.count()}")
+            if page.locator('[data-testid="verify-summary"]').count() != 1:
+                raise AssertionError("the summary verify button lost its own test id")
+            if page.locator('[data-testid="verify-gates"]').count() != 1:
+                raise AssertionError("the gate-panel verify button lost its own test id")
             expect(verify_buttons.first).to_be_disabled()
             reviewer.fill("reviewer-1")
             expect(verify_buttons.first).to_be_enabled()
@@ -732,9 +737,68 @@ def main() -> int:
                     raise AssertionError(f"boot marks were not revealed together: {marks!r}")
                 if not all(item["complete"] and item["width"] > 0 for item in marks):
                     raise AssertionError(f"a boot mark was revealed before it decoded: {marks!r}")
+                # The splash reports its real stage, not an invented percentage.
+                splash_text = boot_page.evaluate(
+                    "() => document.querySelector('.boot-screen')?.innerText ?? ''"
+                )
+                if "٪" in splash_text or "درصد" in splash_text:
+                    raise AssertionError(
+                        f"the splash still shows a percentage: {splash_text!r}"
+                    )
+                if boot_page.locator('[data-testid="boot-stage"]').count() != 1:
+                    raise AssertionError("the splash stage label is missing")
                 expect(boot_page.locator(".boot-screen")).to_have_count(0, timeout=5_000)
             finally:
                 boot_page.close()
+
+            # A click on «رد کردن» leaves the splash immediately, and a second
+            # visit in the same session is shorter than the first one. The
+            # dismissal time is measured in the page (press -> removed), because
+            # Playwright's own click takes ~0.9s to become actionable in Firefox
+            # and WebKit and that wait is not the app's doing.
+            skip_page = context.new_page()
+            try:
+                skip_page.route("**/*", api_route)
+                skip_page.add_init_script(
+                    """
+                    window.__bootPressAt = null;
+                    window.__bootClosedAt = null;
+                    document.addEventListener('pointerdown', function () {
+                      if (window.__bootPressAt === null) window.__bootPressAt = performance.now();
+                    }, true);
+                    new MutationObserver(function () {
+                      if (window.__bootClosedAt === null && !document.querySelector('.boot-screen')
+                          && window.__bootPressAt !== null) {
+                        window.__bootClosedAt = performance.now();
+                      }
+                    }).observe(document, { childList: true, subtree: true });
+                    """
+                )
+                skip_page.goto(BASE_URL, wait_until="domcontentloaded", timeout=20_000)
+                skip = skip_page.locator('[data-testid="boot-skip"]')
+                expect(skip).to_be_visible(timeout=5_000)
+                skip.click()
+                expect(skip_page.locator(".boot-screen")).to_have_count(0, timeout=3_000)
+                dismissed = skip_page.evaluate(
+                    "() => window.__bootClosedAt !== null && window.__bootPressAt !== null"
+                    " ? window.__bootClosedAt - window.__bootPressAt : null"
+                )
+                if dismissed is None or dismissed > 800:
+                    raise AssertionError(
+                        f"the skip button did not dismiss the splash promptly: {dismissed!r}ms"
+                    )
+
+                started = time.monotonic()
+                skip_page.reload(wait_until="domcontentloaded", timeout=20_000)
+                expect(skip_page.locator(".boot-screen")).to_have_count(0, timeout=4_000)
+                second_visit = time.monotonic() - started
+                if second_visit > 2.0:
+                    raise AssertionError(
+                        "a repeat visit still waits like the first one: "
+                        f"{second_visit:.2f}s"
+                    )
+            finally:
+                skip_page.close()
 
             # Desktop: the dock sits at the bottom exactly as on the phone, and
             # the floating header carries only the brand, the status and the key.

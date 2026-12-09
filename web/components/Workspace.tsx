@@ -29,6 +29,10 @@ import {
   ShieldCheck,
 } from "@/components/icons";
 
+// One source of truth: the ring and the "x of y" text follow the gate list,
+// so adding a twelfth gate cannot leave a hard-coded 11 behind.
+const TOTAL_GATES = GATES.length;
+
 const CATEGORIES: { value: Category; label: string; hint: string }[] = [
   { value: "concept", label: "مفهوم", hint: "مفهوم یا تعریف پایه" },
   { value: "challenge", label: "چالش", hint: "مسئله‌ی حل‌نشده" },
@@ -356,7 +360,7 @@ function GatesStep() {
                 options={["A", "B", "C", "D"].map((value) => ({ value, label: value }))}
               />
             </Field>
-            <Button data-testid="verify" variant="brand" onClick={() => void runVerify()} disabled={busy === "verify" || !reviewers.trim()} className="min-h-11">
+            <Button data-testid="verify-gates" variant="brand" onClick={() => void runVerify()} disabled={busy === "verify" || !reviewers.trim()} className="min-h-11">
               {busy === "verify" ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
               اجرای اعتبارسنجی
             </Button>
@@ -402,7 +406,7 @@ function GatesStep() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="line-clamp-2 text-xs font-medium">{item.title}</span>
-                  <Ring value={done} max={11} size={40} stroke={5} tone={done === 11 ? "success" : "brand"}>
+                  <Ring value={done} max={TOTAL_GATES} size={40} stroke={5} tone={done === TOTAL_GATES ? "success" : "brand"}>
                     <span className="text-xs font-bold tabular-nums">{fa(done)}</span>
                   </Ring>
                 </div>
@@ -436,8 +440,8 @@ function GatesStep() {
                   </div>
                   {result && (
                     <div className="flex flex-wrap items-center gap-3 rounded-field border border-border bg-secondary/40 p-3">
-                      <Ring value={result.verified_steps} max={result.total_steps || 11} size={56} stroke={6} tone={result.verdict === "approved" ? "success" : "brand"}>
-                        <span className="text-xs font-bold tabular-nums">{fa(result.verified_steps)}/{fa(result.total_steps || 11)}</span>
+                      <Ring value={result.verified_steps} max={result.total_steps || TOTAL_GATES} size={56} stroke={6} tone={result.verdict === "approved" ? "success" : "brand"}>
+                        <span className="text-xs font-bold tabular-nums">{fa(result.verified_steps)}/{fa(result.total_steps || TOTAL_GATES)}</span>
                       </Ring>
                       <div className="min-w-0 flex-1 text-xs text-muted-foreground">
                         <p>
@@ -509,7 +513,7 @@ function GatesStep() {
                 <Button variant="ghost" onClick={() => setStep(1)} className="min-h-11">
                   بازگشت به نامزدها
                 </Button>
-                <Button data-testid="verify" variant="brand" onClick={() => void runVerify()} disabled={busy === "verify" || !reviewers.trim()} className="min-h-11">
+                <Button data-testid="verify-summary" variant="brand" onClick={() => void runVerify()} disabled={busy === "verify" || !reviewers.trim()} className="min-h-11">
                   {busy === "verify" ? <Loader2 className="size-4 animate-spin" /> : <ArrowLeft className="size-4" />}
                   دیدن نتیجه
                 </Button>

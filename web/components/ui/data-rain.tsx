@@ -160,7 +160,12 @@ export default function DataRain(props: DataRainProps) {
   const bloomRef = useRef<HTMLCanvasElement | null>(null);
   const propsRef = useRef<DataRainProps>(props);
   const apiRef = useRef<EngineApi | null>(null);
-  propsRef.current = props;
+
+  useEffect(() => {
+    // The engine reads the latest props from the ref; writing it in an effect
+    // keeps the render pass read-only for React's ref rule.
+    propsRef.current = props;
+  }, [props]);
 
   useEffect(() => {
     const root = rootRef.current;

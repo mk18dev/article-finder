@@ -194,6 +194,13 @@ step-by-step 11-gate source verification, draft checking, the 53-step deck map, 
 in-browser PDF studio. Systematic/scoping review, citation identity audit and
 full-text retrieval remain CLI-only.
 
+The splash is a brand moment, not a gate: it prints the three steps it actually waits
+for (marks, fonts, workspace), never a made-up percentage, and it leaves on a click,
+the «رد کردن» button or Escape. A return visit in the same session skips the long hold.
+Each route renders inside an error boundary, so one broken view shows a Persian retry
+panel instead of a blank page. `npm --prefix web run test` runs the vitest unit suite
+(course-data invariants, the splash contract, the error boundary and the digit helpers).
+
 - `GET /` serves the built dashboard from `web/dist`.
 - `GET /api` reports API health, supported actions and the active public POST limit.
 - `POST /api` accepts `discover_sources`, `verify_sources`, or `check_draft`
@@ -243,6 +250,7 @@ suite, then build and start the local HTTP server:
 python -m pip install -r requirements.txt
 npm --prefix web ci
 npm --prefix web run build
+npm --prefix web run test
 python -m unittest discover -s tests -t tests -v
 python -m scripts.serve
 ```
