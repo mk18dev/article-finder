@@ -61,14 +61,19 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist/lighthouse
-          for preset in desktop mobile; do
-            web/node_modules/.bin/lighthouse http://127.0.0.1:8000 \
-              --preset="$preset" \
-              --output=json \
-              --output-path="dist/lighthouse/$preset.json" \
-              --chrome-flags="--headless=new --no-sandbox --disable-dev-shm-usage" \
-              --quiet
-          done
+          # Only `--preset=desktop` exists; the default run is the mobile profile,
+          # so `--preset=mobile` would be an invalid value.
+          web/node_modules/.bin/lighthouse http://127.0.0.1:8000 \
+            --preset=desktop \
+            --output=json \
+            --output-path=dist/lighthouse/desktop.json \
+            --chrome-flags="--headless=new --no-sandbox --disable-dev-shm-usage" \
+            --quiet
+          web/node_modules/.bin/lighthouse http://127.0.0.1:8000 \
+            --output=json \
+            --output-path=dist/lighthouse/mobile.json \
+            --chrome-flags="--headless=new --no-sandbox --disable-dev-shm-usage" \
+            --quiet
       - name: Enforce the Lighthouse budgets
         run: python tests/lighthouse_budget.py dist/lighthouse/desktop.json dist/lighthouse/mobile.json
       - name: Upload the Lighthouse reports
