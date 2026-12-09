@@ -1,7 +1,8 @@
 import * as React from "react";
 import { Emblem, MakerBadge } from "@/components/ui/brand";
 import { Button } from "@/components/ui/button";
-import { cn, fa } from "@/lib/utils";
+import { X } from "@/components/icons";
+import { cn } from "@/lib/utils";
 
 // The wave brings framer-motion with it, so it loads as its own chunk while the
 // splash is already on screen; the static bars below hold the exact same box.
@@ -190,24 +191,22 @@ export function BootScreen() {
               <SymmetricWave />
             </React.Suspense>
           </div>
-          <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+          <div className="flex items-center justify-center gap-3 text-xs text-muted-foreground">
             <span data-testid="boot-stage" role="status" aria-live="polite">
               {done >= STAGES.length ? "آماده" : label}
-            </span>
-            <span className="tabular-nums" dir="rtl">
-              گام {fa(Math.min(done + 1, STAGES.length))} از {fa(STAGES.length)}
             </span>
           </div>
         </div>
 
         <Button
           variant="ghost"
-          size="sm"
+          size="icon"
           data-testid="boot-skip"
           onClick={close}
-          className="min-h-11 text-muted-foreground"
+          aria-label="رد کردن"
+          className="size-11 text-muted-foreground"
         >
-          رد کردن
+          <X className="size-4" />
         </Button>
       </div>
     </div>

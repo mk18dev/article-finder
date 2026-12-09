@@ -4,6 +4,11 @@ All notable changes to this skill and web app. Format: [Keep a Changelog](https:
 
 ## [Unreleased]
 
+### A quieter splash, and a splash kit you can carry to other projects
+- The splash no longer prints «گام ۳ از ۳» under the wave, and the skip control is now an icon-only 44px «×» with `aria-label="رد کردن"` instead of a text button. The counter was a second progress claim next to a bar that is deliberately indeterminate; the visible label is now only the real stage («بارگذاری نشان‌ها» → «آماده‌سازی فونت» → «آماده‌سازی کارگاه» → «آماده»). Dismissing still works with a click or pointer press anywhere, `Escape`, `Enter`, `Space`, and the button, and the 6s/3s/600ms timings are unchanged.
+- `Shared/SplashKit` is a framework-free pack for the next project: `MASTER-PROMPT.md` (a fill-in prompt that pins the timings, the icon-only skip and the no-fake-percentage rule), `SPEC.md` (behaviour contract plus an acceptance checklist), `splash.html` (one self-contained file, configured with `data-*`), and `splash.tsx` (the same behaviour in React, no Tailwind).
+- Tests: the unit test now asserts that «گام» and «رد کردن» do not appear as visible text; the browser suite still clicks the skip by test id and checks the splash has no «٪» or «درصد».
+
 ### A brand-only header, the key in the help menu, and a log line per response
 - The header is now the brand and nothing else: the emblem, the wordmark and the tagline are centered, and the «سرور پاسخ می‌دهد» pill is gone. That pill was a one-shot probe of `/api` at page load, so it could stay green after the server stopped answering; showing it as live status was misleading. The key control left the header too; it lives in «راهنما» → «کلید و حریم خصوصی» as «افزودن کلید سرور» («تغییر کلید سرور» once a key is stored), with the footer link kept and the dialog still opening by itself when the server reports `key_required`.
 - The API now writes exactly one JSON line per response to stderr (`event`, `method`, `path` without the query string, `status`, `action`, `duration_ms`). Headers, bodies, DOIs, drafts and the client address are never logged; a logging failure cannot break a response. Two unit tests pin the shape and the "one line" rule.
