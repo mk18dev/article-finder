@@ -42,13 +42,15 @@ def assert_header_brand(page, label: str) -> None:
     if page.locator('[data-testid="engine-status"]').count() != 0:
         raise AssertionError(f"the header still shows a server status at {label}")
     brand = page.locator('header a[aria-label="Article Finder، خانه"]').bounding_box()
-    viewport = page.viewport_size
-    if brand is None or viewport is None:
+    # clientWidth, not innerWidth: a visible scrollbar shrinks the layout box,
+    # and innerWidth would make a centered brand look off-center.
+    viewport = page.evaluate("() => document.documentElement.clientWidth")
+    if brand is None:
         raise AssertionError(f"the header brand could not be measured at {label}")
     center = brand["x"] + brand["width"] / 2
-    if abs(center - viewport["width"] / 2) > 4:
+    if abs(center - viewport / 2) > 4:
         raise AssertionError(
-            f"the header brand is off-center at {label}: {center} vs {viewport['width'] / 2}"
+            f"the header brand is off-center at {label}: {center} vs {viewport / 2}"
         )
 
 
