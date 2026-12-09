@@ -165,6 +165,78 @@ def assert_motion_is_alive(page, label: str) -> None:
     page.evaluate("() => window.scrollTo(0, 0)")
 
 
+TEXT_SPACING_CSS = """
+* {
+  line-height: 1.5 !important;
+  letter-spacing: 0.12em !important;
+  word-spacing: 0.16em !important;
+}
+p { margin-bottom: 2em !important; }
+"""
+
+
+def assert_reflow_at_narrow_width(page, label: str) -> None:
+    """WCAG 1.4.10: 1280x1024 at 200% zoom is a 640x512 CSS viewport, and the
+    320px column must still read in one direction without sideways scrolling."""
+    for width, height in ((640, 512), (320, 640)):
+        page.set_viewport_size({"width": width, "height": height})
+        assert_no_horizontal_overflow(page, f"{label} reflow {width}x{height}")
+
+
+def assert_text_spacing_survives(page, label: str) -> None:
+    """WCAG 1.4.12: user spacing overrides must not clip or cover content."""
+    page.add_style_tag(content=TEXT_SPACING_CSS)
+    page.wait_for_timeout(150)
+    assert_no_horizontal_overflow(page, f"{label} text spacing")
+    clipped = page.evaluate(
+        """() => Array.from(document.querySelectorAll('main *'))
+            .filter((el) => {
+                const own = Array.from(el.childNodes).some(
+                    (node) => node.nodeType === 1 || (node.nodeType === 3 && node.textContent.trim())
+                );
+                if (!own) return false;
+                const rect = el.getBoundingClientRect();
+                if (!rect.width || !rect.height) return false;
+                const style = getComputedStyle(el);
+                const clips = style.overflowY === 'hidden' || style.overflowY === 'clip';
+                return clips && el.scrollHeight > el.clientHeight + 2;
+            })
+            .map((el) => (el.getAttribute('data-testid') || el.tagName).slice(0, 24))
+            .slice(0, 5)"""
+    )
+    if clipped:
+        raise AssertionError(f"{label}: text clipped when spacing grows: {clipped}")
+
+
+def assert_keyboard_route_change(page, label: str) -> None:
+    """The dock must be reachable and operable without a pointer."""
+    page.goto(BASE_URL, wait_until="networkidle", timeout=20_000)
+    found = False
+    for _ in range(40):
+        page.keyboard.press("Tab")
+        found = page.evaluate(
+            """() => {
+                const active = document.activeElement;
+                const dock = document.querySelector('.dock-wrap nav[aria-label="بخش‌ها"]');
+                return Boolean(
+                    active && dock && dock.contains(active)
+                    && active.getAttribute('aria-current') !== 'page'
+                );
+            }"""
+        )
+        if found:
+            break
+    if not found:
+        raise AssertionError(f"{label}: Tab never reached a dock tab other than the current page")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(600)
+    hash_after = page.evaluate("() => window.location.hash")
+    if hash_after in {"", "#/", "#/home"}:
+        raise AssertionError(
+            f"{label}: Enter on the dock did not change the route, hash={hash_after!r}"
+        )
+
+
 def main() -> int:
     page_errors: list[str] = []
     console_errors: list[str] = []
@@ -334,6 +406,11 @@ def main() -> int:
         calls.append({
             "action": payload.get("action"),
             "authorization": request.headers.get("authorization"),
+            "metrics": [
+                item.get("name")
+                for item in payload.get("metrics") or []
+                if isinstance(item, dict)
+            ],
         })
         action = payload.get("action")
         if action == "discover_sources":
@@ -362,6 +439,15 @@ def main() -> int:
                     content_type="application/json; charset=utf-8",
                     body=json.dumps({"ok": False, "error": "کلید دسترسی معتبر نیست."}, ensure_ascii=False),
                 )
+        elif action == "report_vitals":
+            route.fulfill(
+                status=200,
+                content_type="application/json; charset=utf-8",
+                body=json.dumps({
+                    "ok": True,
+                    "recorded": len(payload.get("metrics") or []),
+                }),
+            )
         else:
             route.fulfill(
                 status=400,
@@ -620,6 +706,28 @@ def main() -> int:
             leaked_console = [text for text in console_messages if API_KEY in text]
             if leaked_console:
                 raise AssertionError(f"API key leaked into console messages: {leaked_console}")
+
+            # Field vitals: one bounded payload leaves the page when it hides,
+            # and it carries a real metric instead of a placeholder.
+            page.evaluate(
+                """() => {
+                    Object.defineProperty(document, 'visibilityState', {
+                        value: 'hidden', configurable: true,
+                    });
+                    document.dispatchEvent(new Event('visibilitychange'));
+                    Object.defineProperty(document, 'visibilityState', {
+                        value: 'visible', configurable: true,
+                    });
+                }"""
+            )
+            page.wait_for_timeout(400)
+            vitals_calls = [item for item in calls if item["action"] == "report_vitals"]
+            if not vitals_calls:
+                raise AssertionError("the dashboard never reported field vitals")
+            if "LCP" not in vitals_calls[0]["metrics"]:
+                raise AssertionError(
+                    f"the vitals payload carries no LCP: {vitals_calls[0]['metrics']}"
+                )
 
             for width, height in RESPONSIVE_WIDTHS:
                 page.set_viewport_size({"width": width, "height": height})
@@ -907,6 +1015,27 @@ def main() -> int:
             assert_header_brand(page, "home 1440x900")
             assert_no_horizontal_overflow(page, "home 1440x900 deck")
             assert_min_target_size(page, "home 1440x900 deck")
+
+            # WCAG 1.4.10 and 1.4.12: the six routes must survive a 200% zoom and
+            # the text-spacing overrides, so the accessibility claim is not only
+            # the axe default run.
+            for route in ("home", "workspace", "deck", "draft", "pdf", "help"):
+                page.evaluate(f"() => {{ window.location.hash = '#/{route}'; }}")
+                page.wait_for_timeout(500)
+                assert_reflow_at_narrow_width(page, route)
+
+            page.set_viewport_size({"width": 390, "height": 844})
+            for route in ("home", "deck"):
+                page.evaluate(f"() => {{ window.location.hash = '#/{route}'; }}")
+                page.wait_for_timeout(500)
+                assert_text_spacing_survives(page, route)
+
+            keyboard_page = context.new_page()
+            try:
+                keyboard_page.route("**/*", api_route)
+                assert_keyboard_route_change(keyboard_page, "home 390x844")
+            finally:
+                keyboard_page.close()
 
             # Reduced motion: counters land immediately and scroll reveals stay visible.
             reduced_context = browser.new_context(
