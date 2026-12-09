@@ -75,7 +75,7 @@ export function BootScreen() {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // First visit keeps the brand moment; a later visit in the same session
     // gets out of the way. Escape, a click or the skip button ends it early.
-    const dwell = reduce ? 400 : seenBefore() ? 700 : 2200;
+    const dwell = reduce ? 600 : seenBefore() ? 3000 : 6000;
     const started = performance.now();
 
     const images = Array.from(document.querySelectorAll<HTMLImageElement>(".boot-screen img"));
@@ -166,8 +166,8 @@ export function BootScreen() {
           <span dir="ltr" className="flex items-center gap-3">
             <MakerBadge className="size-16 shrink-0 rounded-field shadow-overlay md:size-20" />
             <span className="flex flex-col text-start">
-              <span className="maker-mark text-base leading-6 text-muted-foreground">Cooked Up By</span>
-              <span className="maker-mark text-2xl leading-8 text-foreground">MK18.Dev</span>
+              <span className="maker-mark text-lg text-muted-foreground">Cooked Up By</span>
+              <span className="maker-mark text-3xl text-foreground">MK18.Dev</span>
             </span>
           </span>
         </div>
