@@ -1,0 +1,52 @@
+name: uptime
+
+# A real probe of the production deployment, not a heartbeat drawn in the UI.
+# A failing run turns the badge red and notifies the repository's default
+# watchers, which is the cheapest alerting that needs no extra account.
+on:
+  schedule:
+    # Twice an hour; GitHub may delay a scheduled run under load.
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Deployment URL to probe
+        required: false
+        default: https://mk18-article-finder.vercel.app
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: production probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE_URL: ${{ inputs.base_url || 'https://mk18-article-finder.vercel.app' }}
+    steps:
+      - name: The API answers with the expected contract
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            status="$(curl --silent --show-error --output /tmp/health.json --write-out '%{http_code}' --max-time 15 "$BASE_URL/api" || true)"
+            if [ "$status" = "200" ] && python3 -c "import json; d=json.load(open('/tmp/health.json')); assert d['ok'] and d['version'] == '1.1.0' and d['auth_mode'] in {'public','key_required'}"; then
+              echo "Production API healthy on attempt $attempt."
+              exit 0
+            fi
+            echo "Attempt $attempt returned HTTP $status; retrying."
+            sleep 20
+          done
+          cat /tmp/health.json || true
+          echo "::error::The production API did not answer with the expected contract."
+          exit 1
+      - name: The dashboard shell and a deep route still serve
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 20 "$BASE_URL/" -o /tmp/index.html
+          grep -q 'id="root"' /tmp/index.html
+          grep -q 'dir="rtl"' /tmp/index.html
+          status="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 20 "$BASE_URL/deck")"
+          test "$status" = "200"
+          echo "Dashboard shell and /deck route answered."

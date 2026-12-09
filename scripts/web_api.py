@@ -8,6 +8,7 @@ from __future__ import annotations
 import hmac
 import json
 import logging
+import math
 import os
 import re
 import ssl
@@ -74,6 +75,42 @@ def request_event(
         "action": action,
         "duration_ms": duration_ms,
     }
+
+
+VITAL_METRICS = {"LCP": 60000.0, "FCP": 60000.0, "TTFB": 60000.0, "INP": 60000.0, "CLS": 10.0}
+
+
+def run_vitals_report(payload: Any) -> dict[str, Any]:
+    """Store a bounded field-vitals sample as one structured log line.
+
+    No URL, user agent, session or client address is accepted, so the record
+    cannot be tied to a visit; only the metric name and its value survive.
+    """
+    metrics = payload.get("metrics")
+    if not isinstance(metrics, list) or not metrics:
+        raise RequestError("metrics باید فهرست غیرخالی باشد.", 400)
+    if len(metrics) > len(VITAL_METRICS):
+        raise RequestError("تعداد سنجه‌ها از سقف مجاز بیشتر است.", 400)
+    recorded: dict[str, float] = {}
+    for item in metrics:
+        if not isinstance(item, dict):
+            raise RequestError("هر سنجه باید یک شیء باشد.", 400)
+        name = item.get("name")
+        value = item.get("value")
+        if name not in VITAL_METRICS:
+            raise RequestError("نام سنجه پشتیبانی نمی‌شود.", 400)
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise RequestError("مقدار سنجه باید عدد باشد.", 400)
+        if not math.isfinite(value) or value < 0 or value > VITAL_METRICS[name]:
+            raise RequestError("مقدار سنجه خارج از بازهٔ مجاز است.", 400)
+        if name in recorded:
+            raise RequestError("سنجهٔ تکراری پذیرفته نمی‌شود.", 400)
+        recorded[name] = round(float(value), 3)
+    try:
+        _LOGGER.info(json.dumps({"event": "web_vitals", "metrics": recorded}, ensure_ascii=False))
+    except Exception:  # logging must never break a response
+        pass
+    return {"ok": True, "recorded": len(recorded)}
 
 
 def _public_post_limit() -> int:
@@ -754,6 +791,7 @@ class handler(BaseHTTPRequestHandler):
                 "systematic-review-cli",
                 "citation-identity-audit-cli",
                 "full-text-retrieval-cli",
+                "web-vitals",
             ],
             "modes": [
                 {"id": "source-verification", "surface": "web-api"},
@@ -840,9 +878,11 @@ class handler(BaseHTTPRequestHandler):
                 result = run_source_verification(payload)
             elif action == "check_draft":
                 result = run_draft_check(payload)
+            elif action == "report_vitals":
+                result = run_vitals_report(payload)
             else:
                 raise RequestError(
-                    "action باید discover_sources، verify_sources یا check_draft باشد.",
+                    "action باید discover_sources، verify_sources، check_draft یا report_vitals باشد.",
                     400,
                 )
             self._send(200, result)

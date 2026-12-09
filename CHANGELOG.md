@@ -4,6 +4,15 @@ All notable changes to this skill and web app. Format: [Keep a Changelog](https:
 
 ## [Unreleased]
 
+### Field vitals, Lighthouse budgets, and a real uptime probe
+- The dashboard measures its own field vitals (`web/lib/vitals.ts`): LCP, CLS, FCP and TTFB from `PerformanceObserver`, plus an INP approximation taken from the longest interaction group (valid while a visit has fewer than 50 interactions). One bounded payload leaves the page on `visibilitychange`/`pagehide`, and `POST /api` turns it into a single `web_vitals` log line. No URL, user agent, session id or client address is accepted, so a sample cannot be tied to a visit. `GET /api` now advertises the `web-vitals` capability, and unknown, duplicate, non-numeric or out-of-range samples are rejected with `400`.
+- `.github/workflows/lighthouse.yml` runs Lighthouse 13.7.0 against the local production build in the desktop and mobile presets, and `tests/lighthouse_budget.py` fails the job when a category score or a metric crosses its floor; every score and metric is printed and the JSON reports are uploaded. The job is additive: a red Lighthouse run does not block the deploy that follows a green `tests` workflow.
+- `.github/workflows/uptime.yml` probes the production API and the dashboard shell twice an hour (and on demand): `ok`, version and `auth_mode` are asserted, then `/` and `/deck`, with three retries before it fails. It needs no extra service or account, and a failing run notifies the repository watchers.
+- The browser suite now also proves WCAG 1.4.10 reflow (640×512 and 320×640 on all six routes), 1.4.12 text spacing, keyboard-only navigation through the dock with `Enter`, and that a vitals payload with a real LCP actually leaves the page.
+- CI: the dashboard lint/build/test steps moved into their own job and run on Node 22 and 24, so the declared `>=22.12` engine is checked at both ends.
+- The dashboard coverage floor moved up with the measured numbers instead of being lowered to fit the new file: 60% statements, 68% branches, 44% functions, 60% lines (measured 63.73 / 72.03 / 47.05 / 63.13).
+- Tests: 533 pytest cases, 34 dashboard unit tests, and the browser suite on Chromium, Firefox and WebKit.
+
 ### A quieter splash, and a splash kit you can carry to other projects
 - The splash no longer prints «گام ۳ از ۳» under the wave, and the skip control is now an icon-only 44px «×» with `aria-label="رد کردن"` instead of a text button. The counter was a second progress claim next to a bar that is deliberately indeterminate; the visible label is now only the real stage («بارگذاری نشان‌ها» → «آماده‌سازی فونت» → «آماده‌سازی کارگاه» → «آماده»). Dismissing still works with a click or pointer press anywhere, `Escape`, `Enter`, `Space`, and the button, and the 6s/3s/600ms timings are unchanged.
 - `Shared/SplashKit.md` is a single-file pack for the next project: the fill-in master prompt, the behaviour contract with an acceptance checklist, and both implementations (a self-contained `data-*` HTML file and a React component without Tailwind) in one document, so a teammate needs one attachment and only the app's logo.

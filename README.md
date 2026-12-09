@@ -144,6 +144,10 @@ python3 -m unittest discover -s tests -t tests -v
 
 The suite is network-free and additionally covers source evidence gates, citation identity/update checks, APA/IEEE in-text crosswalk, PRISMA count reconciliation, thematic evidence synthesis, claim-to-source mapping, duplicate conflicts, URL/redirect policy, response-size limits and the original draft/PDF regressions. GitHub Actions runs it on Python 3.10–3.13.
 
+The browser suite (`tests/browser_smoke.py`, Chromium/Firefox/WebKit) covers the six routes at 360/390/768/1440px, axe-core with the WCAG 2.2 AA tags, the splash contract and timings, and the accessibility rules axe does not test: WCAG 1.4.10 reflow at 640×512 and 320×640, 1.4.12 text spacing, 44px targets, and keyboard-only navigation. `tests/lighthouse_budget.py` turns a Lighthouse JSON report into a pass/fail budget, and `npm --prefix web run test:coverage` gates the dashboard unit suite on measured coverage (60% statements, 68% branches). The dashboard job runs on Node 22 and 24.
+
+Field vitals from real visits arrive as one `web_vitals` JSON line per visit in the platform log; `scripts/web_api.py` never records a URL, a user agent or an address, and the local JSON logger writes to stderr, so a log drain on the host is the only missing piece for a dashboard. A scheduled `uptime.yml` probe checks the production API and two routes twice an hour and needs no extra service.
+
 | Bug | What it did |
 |---|---|
 | a table *mention* counted as a table | reported "1 table" for a draft with none |
@@ -203,8 +207,11 @@ panel instead of a blank page. `npm --prefix web run test` runs the vitest unit 
 
 - `GET /` serves the built dashboard from `web/dist`.
 - `GET /api` reports API health, supported actions and the active public POST limit.
-- `POST /api` accepts `discover_sources`, `verify_sources`, or `check_draft`
-  and returns structured JSON plus Markdown.
+- `POST /api` accepts `discover_sources`, `verify_sources`, `check_draft` or
+  `report_vitals` and returns structured JSON plus Markdown. `report_vitals`
+  stores a bounded LCP/CLS/INP/FCP/TTFB sample as one `web_vitals` log line and
+  accepts no URL, user agent, session or client address, so a sample cannot be
+  tied to a visit.
 - `discover_sources` performs a real Crossref bibliographic search and records
   the exact query URL, matched DOI and UTC timestamp. It returns candidates,
   never approvals.

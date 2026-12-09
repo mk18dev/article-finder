@@ -306,6 +306,48 @@ class DraftExecutionTests(unittest.TestCase):
             api.validate_manual({"T2": {"ok": "yes"}})
 
 
+class VitalsReportTests(unittest.TestCase):
+    def test_records_bounded_metrics_as_one_log_event(self):
+        with self.assertLogs("article_finder.api", level="INFO") as records:
+            result = api.run_vitals_report({
+                "metrics": [
+                    {"name": "LCP", "value": 1834.5},
+                    {"name": "CLS", "value": 0.02},
+                ]
+            })
+        self.assertEqual(result, {"ok": True, "recorded": 2})
+        self.assertEqual(len(records.output), 1)
+        self.assertIn('"event": "web_vitals"', records.output[0])
+        self.assertIn('"LCP": 1834.5', records.output[0])
+        self.assertNotIn("metrics=[", records.output[0])
+
+    def test_rejects_missing_or_empty_metrics(self):
+        for payload in ({}, {"metrics": []}, {"metrics": "LCP"}):
+            with self.assertRaises(api.RequestError):
+                api.run_vitals_report(payload)
+
+    def test_rejects_unknown_metric_names(self):
+        with self.assertRaises(api.RequestError):
+            api.run_vitals_report({"metrics": [{"name": "FID", "value": 12}]})
+
+    def test_rejects_non_numeric_and_non_finite_values(self):
+        for value in ("12", True, None, float("nan"), float("inf")):
+            with self.assertRaises(api.RequestError):
+                api.run_vitals_report({"metrics": [{"name": "INP", "value": value}]})
+
+    def test_rejects_out_of_range_and_duplicate_metrics(self):
+        with self.assertRaises(api.RequestError):
+            api.run_vitals_report({"metrics": [{"name": "TTFB", "value": 90000}]})
+        with self.assertRaises(api.RequestError):
+            api.run_vitals_report({
+                "metrics": [{"name": "FCP", "value": 10}, {"name": "FCP", "value": 11}]
+            })
+        with self.assertRaises(api.RequestError):
+            api.run_vitals_report({
+                "metrics": [{"name": "FCP", "value": 1}] * (len(api.VITAL_METRICS) + 1)
+            })
+
+
 class RequestBoundaryTests(unittest.TestCase):
     def test_health_contract_exposes_four_modes_and_cli_only_boundaries(self):
         request = object.__new__(api.handler)

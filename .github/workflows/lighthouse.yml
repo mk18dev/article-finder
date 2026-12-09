@@ -1,0 +1,83 @@
+name: lighthouse
+
+concurrency:
+  group: article-finder-lighthouse-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lighthouse:
+    name: lighthouse lab budgets
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install pinned runtime and browser dependencies
+        run: python -m pip install -r requirements.txt -r requirements-browser.txt
+      - name: Build the dashboard
+        run: |
+          npm --prefix web ci
+          npm --prefix web run build
+      - name: Install the pinned Lighthouse runner
+        run: npm --prefix web install --no-save --package-lock=false lighthouse@13.7.0
+      - name: Install the pinned browser engine
+        run: python -m playwright install --with-deps chromium
+      - name: Start local application
+        run: |
+          nohup python -m scripts.serve > /tmp/article-finder-lighthouse.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/api >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/article-finder-lighthouse.log
+          exit 1
+      - name: Point Lighthouse at the pinned Chromium build
+        run: |
+          set -euo pipefail
+          CHROME="$(find "$HOME/.cache/ms-playwright" -type f -name chrome -print -quit)"
+          test -n "$CHROME"
+          echo "CHROME_PATH=$CHROME" >> "$GITHUB_ENV"
+      - name: Measure the dashboard on desktop and mobile
+        run: |
+          set -euo pipefail
+          mkdir -p dist/lighthouse
+          for preset in desktop mobile; do
+            web/node_modules/.bin/lighthouse http://127.0.0.1:8000 \
+              --preset="$preset" \
+              --output=json \
+              --output-path="dist/lighthouse/$preset.json" \
+              --chrome-flags="--headless=new --no-sandbox --disable-dev-shm-usage" \
+              --quiet
+          done
+      - name: Enforce the Lighthouse budgets
+        run: python tests/lighthouse_budget.py dist/lighthouse/desktop.json dist/lighthouse/mobile.json
+      - name: Upload the Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: article-finder-lighthouse-${{ github.sha }}
+          path: |
+            dist/lighthouse/
+            /tmp/article-finder-lighthouse.log
+          if-no-files-found: warn
+          retention-days: 30
