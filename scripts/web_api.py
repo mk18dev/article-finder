@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hmac
 import json
+import logging
 import os
 import re
 import ssl
@@ -44,6 +45,35 @@ MAX_CONCURRENT_REQUESTS = 4
 # Per-process resource guard only; it is deliberately not represented as a
 # distributed caller rate limit across serverless instances.
 _REQUEST_SLOTS = BoundedSemaphore(MAX_CONCURRENT_REQUESTS)
+
+# One JSON line per response: status, route, action and duration, and nothing
+# that could carry a draft, a DOI list or a credential. Vercel keeps stderr.
+_LOGGER = logging.getLogger("article_finder.api")
+if not _LOGGER.handlers:
+    _handler = logging.StreamHandler(sys.stderr)
+    _handler.setFormatter(logging.Formatter("%(message)s"))
+    _LOGGER.addHandler(_handler)
+_LOGGER.setLevel(logging.INFO)
+_LOGGER.propagate = False
+
+
+def request_event(
+    *,
+    method: str,
+    path: str,
+    status: int,
+    action: str | None,
+    duration_ms: int,
+) -> dict[str, Any]:
+    """The log record for one request; no headers, body or client address."""
+    return {
+        "event": "api_request",
+        "method": method,
+        "path": path.split("?", 1)[0],
+        "status": status,
+        "action": action,
+        "duration_ms": duration_ms,
+    }
 
 
 def _public_post_limit() -> int:
@@ -652,6 +682,22 @@ class handler(BaseHTTPRequestHandler):
 
     def _send(self, status: int, payload: Any, headers: dict[str, str] | None = None) -> None:
         body = _json_bytes(payload)
+        try:
+            elapsed = time.monotonic() - getattr(self, "_started", time.monotonic())
+            _LOGGER.info(
+                json.dumps(
+                    request_event(
+                        method=getattr(self, "command", None) or "GET",
+                        path=getattr(self, "path", "/"),
+                        status=status,
+                        action=getattr(self, "_action", None),
+                        duration_ms=int(elapsed * 1000),
+                    ),
+                    ensure_ascii=False,
+                )
+            )
+        except Exception:  # logging must never break a response
+            pass
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
@@ -692,6 +738,8 @@ class handler(BaseHTTPRequestHandler):
         return True
 
     def do_GET(self) -> None:
+        self._started = time.monotonic()
+        self._action = None
         if self.path.split("?", 1)[0].rstrip("/") not in {"", "/", "/index", "/index.py", "/api", "/api/health", "/api/index", "/api/index.py"}:
             self._send(404, {"ok": False, "error": "مسیر API پیدا نشد."})
             return
@@ -730,6 +778,8 @@ class handler(BaseHTTPRequestHandler):
         })
 
     def do_POST(self) -> None:
+        self._started = time.monotonic()
+        self._action = None
         if not _REQUEST_SLOTS.acquire(blocking=False):
             self._send(503, {
                 "ok": False,
@@ -783,6 +833,7 @@ class handler(BaseHTTPRequestHandler):
             if not isinstance(payload, dict):
                 raise RequestError("بدنه درخواست باید یک شیء JSON باشد.", 400)
             action = payload.get("action")
+            self._action = action if isinstance(action, str) else None
             if action == "discover_sources":
                 result = run_source_discovery(payload)
             elif action == "verify_sources":

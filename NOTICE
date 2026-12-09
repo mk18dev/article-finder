@@ -26,6 +26,14 @@ Not affiliated with, sponsored by, or endorsed by Islamic Azad University.
 | `SKILL.md`, `README.md`, `CHANGELOG.md` | MIT, see `LICENSE` |
 | `references/*.md` | © Niloofar Mirzaei Chahardeh, paraphrased and used with permission; distributed as part of this repository only, with attribution kept intact |
 
+## Web fonts
+
+| File | Font | License and scope |
+|---|---|---|
+| `web/public/fonts/space-grotesk-latin-wght-normal.woff2` | Space Grotesk | SIL Open Font License 1.1; the full text is `web/public/fonts/OFL.txt` |
+| Vazirmatn (`@fontsource-variable/vazirmatn`) | Vazirmatn | SIL Open Font License 1.1, installed as a package |
+| `web/public/fonts/paladins-mark.woff2` | Paladins, by Iconian Fonts | **Free for personal use only.** A small subset is used for the maintainer's own maker mark on the splash screen. Public or commercial redistribution needs a license from the foundry; a deployment that is not the maintainer's personal project must license it or replace it with an OFL face. |
+
 Third parties may fork and reuse the whole repository. Anyone republishing the
 `references/` material separately, or commercially, needs the author's own consent —
 the MIT grant on the code cannot supply it.

@@ -36,3 +36,24 @@ describe("splash source", () => {
     expect(source).toContain("Escape");
   });
 });
+
+// The header used to show a one-shot server probe as if it were live status.
+// The brand bar now carries the brand only, and the key lives in the help menu.
+describe("header source", () => {
+  const header = read("../src/App.tsx");
+  const help = read("../views/HelpView.tsx");
+
+  it("does not render a server status in the header", () => {
+    expect(header).not.toContain("engine-status");
+    expect(header).not.toMatch(/سرور پاسخ می‌دهد/);
+  });
+
+  it("centers the brand bar", () => {
+    expect(header).toContain("items-center justify-center");
+  });
+
+  it("offers the key entry from the help page", () => {
+    expect(help).toContain("setKeyDialogOpen");
+    expect(help).toContain("افزودن کلید سرور");
+  });
+});
