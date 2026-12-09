@@ -15,7 +15,7 @@ import { ErrorBoundary } from "@/components/error-boundary";
 import { BottomDock } from "@/components/ui/bottom-dock";
 import { PdfStudio } from "@/views/PdfStudio";
 import { useWorkspace } from "@/lib/workspace";
-import { cn, fa } from "@/lib/utils";
+import { fa } from "@/lib/utils";
 import {
   BookOpenText,
   CircleHelp,
@@ -119,27 +119,16 @@ export default function App() {
 }
 
 function SiteHeader({ current, onNavigate }: { current: Route; onNavigate: (next: Route) => void }) {
-  const { health, healthError, setKeyDialogOpen, apiKey } = useWorkspace();
-  const keyRequired = health?.auth_mode === "key_required";
-  const needsKey = keyRequired && !apiKey;
-  const status = healthError
-    ? { dot: "bg-destructive", text: "سرور جواب نمی‌دهد" }
-    : health?.auth_mode === "misconfigured"
-      ? { dot: "bg-destructive", text: "تنظیم سرور ناقص است" }
-      : needsKey
-        ? { dot: "bg-warning", text: "کلید لازم است" }
-        : health
-          ? { dot: "bg-success status-dot", text: "سرور پاسخ می‌دهد" }
-          : { dot: "bg-muted-foreground", text: "بررسی وضعیت…" };
-
   const goHome = (event: React.MouseEvent) => {
     event.preventDefault();
     onNavigate("home");
   };
 
+  // The bar carries the brand only, centered. Server state and the key control
+  // live where the user looks for settings: the footer and the «راهنما» page.
   return (
     <header className="sticky top-0 z-40 px-3 pt-3 sm:px-4">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 rounded-full border border-border/80 bg-background/90 px-2 shadow-overlay backdrop-blur-xl sm:h-16 sm:gap-3 sm:px-3">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-center rounded-full border border-border/80 bg-background/90 px-2 shadow-overlay backdrop-blur-xl sm:h-16 sm:px-3">
         <a
           href="#/home"
           onClick={goHome}
@@ -148,40 +137,13 @@ function SiteHeader({ current, onNavigate }: { current: Route; onNavigate: (next
           aria-current={current === "home" ? "page" : undefined}
         >
           <Emblem className="size-9 shrink-0 rounded-full ring-1 ring-border/70 sm:size-10" />
-          <span className="min-w-0">
+          <span className="min-w-0 text-center">
             <span className="wordmark block truncate text-base leading-6 sm:text-lg" dir="ltr" lang="en">
               Article <span className="text-brand">Finder</span>
             </span>
             <span className="hidden text-xs text-muted-foreground sm:block">کارگاه پژوهش شاهد‌محور</span>
           </span>
         </a>
-
-        <div className="ms-auto flex items-center gap-1.5 sm:gap-2">
-          <span
-            data-testid="engine-status"
-            role="status"
-            aria-label={status.text}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border/70 px-2 py-1 text-xs text-muted-foreground sm:px-2.5"
-          >
-            <span className={cn("size-1.5 rounded-full", status.dot)} aria-hidden="true" />
-            <span className="hidden sm:inline" data-testid="engine-status-text" aria-hidden="true">
-              {status.text}
-            </span>
-          </span>
-
-          {keyRequired && (
-            <Button
-              variant={needsKey ? "brand" : "outline"}
-              size="icon"
-              onClick={() => setKeyDialogOpen(true)}
-              aria-haspopup="dialog"
-              aria-label={apiKey ? "کلید دسترسی، ذخیره شده" : "کلید دسترسی"}
-              className="size-11"
-            >
-              <KeyRound className="size-4" />
-            </Button>
-          )}
-        </div>
       </div>
     </header>
   );

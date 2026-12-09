@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import io
+import json
+import time
 import urllib.error
 import unittest
 from types import SimpleNamespace
@@ -473,6 +475,42 @@ class PublicRateLimitTests(unittest.TestCase):
             self.assertFalse(request._rate_limit_public_post())
         limiter.allow.assert_not_called()
         request._send.assert_not_called()
+
+
+class RequestLogTests(unittest.TestCase):
+    """One JSON line per response, and no request content in it."""
+
+    def test_event_has_no_query_string_or_payload(self):
+        event = api.request_event(
+            method="POST",
+            path="/api?token=secret",
+            status=401,
+            action=None,
+            duration_ms=7,
+        )
+        self.assertEqual(event["path"], "/api")
+        self.assertEqual(
+            set(event), {"event", "method", "path", "status", "action", "duration_ms"}
+        )
+        self.assertNotIn("secret", json.dumps(event))
+
+    def test_send_writes_exactly_one_json_line(self):
+        request = object.__new__(api.handler)
+        request.wfile = io.BytesIO()
+        request.send_response = Mock()
+        request.send_header = Mock()
+        request.end_headers = Mock()
+        request.command = "POST"
+        request.path = "/api"
+        request._action = "verify_sources"
+        request._started = time.monotonic()
+        with patch.object(api._LOGGER, "info") as info:
+            request._send(200, {"ok": True})
+        self.assertEqual(info.call_count, 1)
+        record = json.loads(info.call_args.args[0])
+        self.assertEqual(record["status"], 200)
+        self.assertEqual(record["action"], "verify_sources")
+        self.assertEqual(record["event"], "api_request")
 
 
 if __name__ == "__main__":

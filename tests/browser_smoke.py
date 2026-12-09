@@ -36,6 +36,22 @@ TWO_PAGE_PDF = (
 )
 
 
+def assert_header_brand(page, label: str) -> None:
+    # The bar carries the brand only: no server status, no key control, and the
+    # emblem plus wordmark sit on the horizontal center of the viewport.
+    if page.locator('[data-testid="engine-status"]').count() != 0:
+        raise AssertionError(f"the header still shows a server status at {label}")
+    brand = page.locator('header a[aria-label="Article Finder، خانه"]').bounding_box()
+    viewport = page.viewport_size
+    if brand is None or viewport is None:
+        raise AssertionError(f"the header brand could not be measured at {label}")
+    center = brand["x"] + brand["width"] / 2
+    if abs(center - viewport["width"] / 2) > 4:
+        raise AssertionError(
+            f"the header brand is off-center at {label}: {center} vs {viewport['width'] / 2}"
+        )
+
+
 def assert_no_horizontal_overflow(page, label: str) -> None:
     # Let fonts and entry animations settle before measuring the scroll width.
     page.evaluate(
@@ -413,14 +429,8 @@ def main() -> int:
             expect(stats.nth(2)).to_have_text("۶۰", timeout=5_000)
             assert_motion_is_alive(page, "home")
 
-            # Mobile: the status collapses to a dot; the bottom dock carries the routes.
-            status_pill = page.locator('[data-testid="engine-status"]')
-            if not status_pill.is_visible():
-                raise AssertionError("the status dot should stay visible at 390px")
-            if not status_pill.get_attribute("aria-label"):
-                raise AssertionError("the status dot needs an accessible label")
-            if page.locator('[data-testid="engine-status-text"]').is_visible():
-                raise AssertionError("the status text should collapse to a dot below sm")
+            # Mobile: the brand is the only thing in the header, and it is centered.
+            assert_header_brand(page, "home 390x844")
             dock = page.locator('.dock-wrap nav[aria-label="بخش‌ها"]')
             if not dock.is_visible():
                 raise AssertionError("the bottom dock should stay visible at 390px")
@@ -473,7 +483,7 @@ def main() -> int:
                 )
 
             page.set_viewport_size({"width": 768, "height": 1024})
-            expect(page.locator('[data-testid="engine-status-text"]')).to_be_visible(timeout=10_000)
+            assert_header_brand(page, "home 768x1024")
             assert_no_horizontal_overflow(page, "home 768x1024")
 
             page.add_script_tag(url=BASE_URL.rstrip("/") + "/axe.min.js")
@@ -701,6 +711,17 @@ def main() -> int:
                             f"{frame_before} -> {frame_after}"
                         )
                     assert_no_horizontal_overflow(page, "pdf zoomed page 2")
+                if route == "help":
+                    # The key control moved out of the header into the help menu.
+                    key_entry = page.locator('main button[aria-haspopup="dialog"]')
+                    if key_entry.count() != 1:
+                        raise AssertionError(
+                            f"the help page should carry one key entry, found {key_entry.count()}"
+                        )
+                    key_entry.click()
+                    expect(page.locator('[data-testid="api-key"]')).to_be_visible()
+                    page.keyboard.press("Escape")
+                    expect(page.locator('[data-testid="api-key"]')).to_be_hidden()
                 run_axe(page, route)
 
             if page_errors:
@@ -881,8 +902,7 @@ def main() -> int:
             logo = page.locator("header img").first
             if not logo.evaluate("(el) => el.complete && el.naturalWidth > 0"):
                 raise AssertionError("the emblem did not load")
-            if not page.locator('[data-testid="engine-status-text"]').is_visible():
-                raise AssertionError("the desktop header should show the status text")
+            assert_header_brand(page, "home 1440x900")
             assert_no_horizontal_overflow(page, "home 1440x900 deck")
             assert_min_target_size(page, "home 1440x900 deck")
 

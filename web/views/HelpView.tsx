@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GATES } from "@/lib/gates";
+import { useWorkspace } from "@/lib/workspace";
 import { fa } from "@/lib/utils";
 import { ArrowLeft, BookMarked, KeyRound, LockKeyhole, Scale, ShieldCheck, Terminal } from "@/components/icons";
 
@@ -39,6 +40,8 @@ const STATUS = [
 ];
 
 export function HelpView({ onNavigate }: { onNavigate: (route: Route) => void }) {
+  const { health, apiKey, setKeyDialogOpen } = useWorkspace();
+  const keyRequired = health?.auth_mode === "key_required";
   return (
     <div className="space-y-8">
       <div className="grid gap-6 lg:grid-cols-3">
@@ -168,6 +171,24 @@ export function HelpView({ onNavigate }: { onNavigate: (route: Route) => void })
             </p>
             <p>فایل PDF در مرورگر می‌ماند. متن پیش‌نویس و شواهد برای اعتبارسنجی به همین سرویس می‌رود.</p>
             <p>اگر سرور بدون کلید تنظیم شده باشد، درخواست‌ها بدون هدر می‌روند و همان‌طور کار می‌کنند.</p>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Button
+                variant={keyRequired && !apiKey ? "brand" : "outline"}
+                onClick={() => setKeyDialogOpen(true)}
+                aria-haspopup="dialog"
+                className="min-h-11"
+              >
+                <KeyRound className="size-4" />
+                {apiKey ? "تغییر کلید سرور" : "افزودن کلید سرور"}
+              </Button>
+              <span className="text-xs text-muted-foreground">
+                {health === null
+                  ? "کلید فقط برای نشست‌های کلیددار لازم است."
+                  : keyRequired
+                    ? "این سرور با کلید کار می‌کند و تا وقتی کلید وارد نشود درخواست‌ها رد می‌شوند."
+                    : "این سرور بدون کلید کار می‌کند؛ وارد کردن کلید اختیاری است."}
+              </span>
+            </div>
           </CardContent>
         </Card>
       </section>

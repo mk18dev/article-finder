@@ -21,6 +21,7 @@ pdf-report.local.md
 .coverage
 coverage.xml
 htmlcov/
+web/coverage/
 
 # editors and OS
 .vscode/
