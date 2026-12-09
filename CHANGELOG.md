@@ -4,6 +4,13 @@ All notable changes to this skill and web app. Format: [Keep a Changelog](https:
 
 ## [Unreleased]
 
+### A brand-only header, the key in the help menu, and a log line per response
+- The header is now the brand and nothing else: the emblem, the wordmark and the tagline are centered, and the «سرور پاسخ می‌دهد» pill is gone. That pill was a one-shot probe of `/api` at page load, so it could stay green after the server stopped answering; showing it as live status was misleading. The key control left the header too; it lives in «راهنما» → «کلید و حریم خصوصی» as «افزودن کلید سرور» («تغییر کلید سرور» once a key is stored), with the footer link kept and the dialog still opening by itself when the server reports `key_required`.
+- The API now writes exactly one JSON line per response to stderr (`event`, `method`, `path` without the query string, `status`, `action`, `duration_ms`). Headers, bodies, DOIs, drafts and the client address are never logged; a logging failure cannot break a response. Two unit tests pin the shape and the "one line" rule.
+- The dashboard has a coverage floor in CI, not just a test run: `npm --prefix web run test:coverage` fails if the measured coverage drops below the level it had when the gate was added (55.85% statements, 64.63% branches, 41.12% functions, 54.92% lines). The number is honest and low; `components/icons.tsx`, an SVG path table, is the largest uncovered file.
+- `NOTICE` now lists the web fonts and their scope, including that the Paladins subset used for the maker mark is free for personal use only and needs a foundry license before any public or commercial reuse.
+- Tests: 528 pytest cases, 23 dashboard unit tests, and the browser suite on Chromium, Firefox and WebKit, where the header is checked for a centered brand and for the absence of the old status pill at 390, 768 and 1440px.
+
 ### A splash you can leave, real stages, and one way back from a render error
 - The boot screen no longer invents a percentage. It shows the three steps it actually waits for (`بارگذاری نشانها` → `آمادهسازی فونت` → `آمادهسازی کارگاه`) with Persian numerals, and `role="progressbar"` is now indeterminate (`aria-valuetext` instead of a fake `aria-valuenow`), so a screen reader never hears a number the app did not measure.
 - The splash can be dismissed: the «رد کردن» button (44px), any click or pointer press, Escape, Enter or Space. A return visit in the same session (`sessionStorage["article-finder-boot-seen"]`) holds for 3s instead of 6s; a first visit keeps the full brand moment, and `prefers-reduced-motion` still shortens it to 600ms.
