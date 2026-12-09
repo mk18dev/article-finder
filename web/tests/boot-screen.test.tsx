@@ -23,13 +23,17 @@ describe("boot screen", () => {
     expect(bar.getAttribute("aria-valuetext")).toBeTruthy();
   });
 
-  it("leaves the DOM after the first visit delay", async () => {
+  it("holds the first visit for six seconds", async () => {
     const { container } = render(<BootScreen />);
     await act(async () => {
       await Promise.resolve();
     });
     act(() => {
-      vi.advanceTimersByTime(2600);
+      vi.advanceTimersByTime(5_000);
+    });
+    expect(container.querySelector(".boot-screen")).not.toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(1_400);
     });
     expect(container.querySelector(".boot-screen")).toBeNull();
   });
