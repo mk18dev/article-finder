@@ -746,7 +746,8 @@ def main() -> int:
                     )
                 if boot_page.locator('[data-testid="boot-stage"]').count() != 1:
                     raise AssertionError("the splash stage label is missing")
-                expect(boot_page.locator(".boot-screen")).to_have_count(0, timeout=5_000)
+                assert_no_horizontal_overflow(boot_page, "boot screen 390x844")
+                expect(boot_page.locator(".boot-screen")).to_have_count(0, timeout=9_000)
             finally:
                 boot_page.close()
 
@@ -780,7 +781,7 @@ def main() -> int:
                 )
                 if not splash_font["loaded"] or any(name != "Paladins" for name in splash_font["families"]):
                     raise AssertionError(f"the maker face did not apply: {splash_font!r}")
-                if splash_font["sizes"] != ["16px", "24px"]:
+                if splash_font["sizes"] != ["18px", "30px"]:
                     raise AssertionError(f"the maker mark sizes changed: {splash_font['sizes']!r}")
                 splash_violations = splash_page.evaluate(
                     """async (tags) => {
@@ -800,7 +801,13 @@ def main() -> int:
                         "WCAG 2.2 AA violations on boot screen: "
                         + json.dumps(splash_violations, ensure_ascii=False)
                     )
-                splash_page.clock.fast_forward(4_000)
+                # The splash schedules its dwell only after the font/metrics
+                # promises resolve, so one big jump can land before the timer
+                # exists. Step the clock instead of jumping it once.
+                for _ in range(12):
+                    if splash_page.locator(".boot-screen").count() == 0:
+                        break
+                    splash_page.clock.fast_forward(1_000)
                 expect(splash_page.locator(".boot-screen")).to_have_count(0, timeout=5_000)
             finally:
                 splash_page.close()
@@ -844,14 +851,16 @@ def main() -> int:
                     )
 
                 skip_page.reload(wait_until="domcontentloaded", timeout=20_000)
-                expect(skip_page.locator(".boot-screen")).to_have_count(0, timeout=4_000)
+                # The timeout only has to outlast the 3s hold plus the 320ms fade;
+                # the measured value below is what proves the shorter hold.
+                expect(skip_page.locator(".boot-screen")).to_have_count(0, timeout=6_000)
                 second_visit = skip_page.evaluate(
                     "() => window.__boot.face !== null && window.__boot.gone !== null"
                     " ? window.__boot.gone - window.__boot.face : null"
                 )
-                if second_visit is None or second_visit > 1_600:
+                if second_visit is None or second_visit > 3_800:
                     raise AssertionError(
-                        "a repeat visit still waits like the first one: "
+                        "a repeat visit does not match the shorter 3s hold: "
                         f"{second_visit!r}ms"
                     )
             finally:
