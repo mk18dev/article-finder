@@ -11,12 +11,15 @@ describe("boot screen", () => {
     vi.useRealTimers();
   });
 
-  it("names the stage it is on and never shows a percentage", () => {
+  it("names the stage it is on and never shows a percentage or a step count", () => {
     const { container } = render(<BootScreen />);
     const label = screen.getByTestId("boot-stage").textContent ?? "";
     expect(["بارگذاری نشان‌ها", "آماده‌سازی فونت", "آماده‌سازی کارگاه", "آماده"]).toContain(label);
-    expect(container.textContent).toContain("گام");
+    expect(container.textContent).not.toContain("گام");
+    expect(container.textContent).not.toContain("رد کردن");
     expect(container.textContent).not.toContain("٪");
+    const skip = screen.getByTestId("boot-skip");
+    expect(skip.getAttribute("aria-label")).toBe("رد کردن");
     const bar = screen.getByRole("progressbar");
     // Indeterminate: no aria-valuenow the app did not measure.
     expect(bar.getAttribute("aria-valuenow")).toBeNull();
