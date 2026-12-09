@@ -64,6 +64,33 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+  dashboard:
+    name: dashboard (node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # The package declares >=22.12, so both the floor and the next LTS run.
+        node-version: ["22", "24"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install dashboard dependencies and lint
+        run: |
+          npm --prefix web ci
+          npm --prefix web run lint
+      - name: Build the dashboard
+        run: npm --prefix web run build
+      - name: Run dashboard unit tests with the coverage floor
+        run: npm --prefix web run test:coverage
+
   static-quality:
     name: static quality and security
     runs-on: ubuntu-latest
@@ -76,19 +103,6 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-      - name: Install dashboard dependencies and lint
-        run: |
-          npm --prefix web ci
-          npm --prefix web run lint
-      - name: Build the dashboard
-        run: npm --prefix web run build
-      - name: Run dashboard unit tests with the coverage floor
-        run: npm --prefix web run test:coverage
       - name: Install pinned runtime, browser and quality dependencies
         run: python -m pip install -r requirements.txt -r requirements-browser.txt -r requirements-quality.txt
       - name: Scan repository for committed secrets
