@@ -75,7 +75,18 @@ jobs:
             --chrome-flags="--headless=new --no-sandbox --disable-dev-shm-usage" \
             --quiet
       - name: Enforce the Lighthouse budgets
-        run: python tests/lighthouse_budget.py dist/lighthouse/desktop.json dist/lighthouse/mobile.json
+        run: |
+          set -o pipefail
+          python tests/lighthouse_budget.py dist/lighthouse/desktop.json dist/lighthouse/mobile.json 2>&1 | tee dist/lighthouse/budget.txt
+      - name: Publish the budget table
+        if: always()
+        run: |
+          {
+            echo "### Lighthouse budgets"
+            echo '```'
+            cat dist/lighthouse/budget.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the Lighthouse reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
