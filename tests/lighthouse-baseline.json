@@ -1,0 +1,5 @@
+{
+  "_comment": "Measured on a local production build (Windows, Playwright Chromium 1255). These are regression floors, not targets: the SPA currently scores 66 desktop / 59 mobile for performance. Raise them when a change really improves the number.",
+  "desktop": { "performance": 0.66 },
+  "mobile": { "performance": 0.59 }
+}
