@@ -5,7 +5,6 @@ from __future__ import annotations
 import base64
 import json
 import os
-import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -751,6 +750,61 @@ def main() -> int:
             finally:
                 boot_page.close()
 
+            # The splash is part of the product, so it is audited too: its timers
+            # are frozen with the clock so it cannot leave mid-audit, and the
+            # Paladins maker face has to be loaded before the marks are shown.
+            splash_page = context.new_page()
+            try:
+                splash_page.route("**/*", api_route)
+                splash_page.route(
+                    "**/axe.min.js",
+                    lambda route: route.fulfill(
+                        status=200,
+                        content_type="application/javascript; charset=utf-8",
+                        body=axe_source,
+                    ),
+                )
+                splash_page.clock.install()
+                splash_page.goto(BASE_URL, wait_until="domcontentloaded", timeout=20_000)
+                expect(splash_page.locator(".boot-screen")).to_have_count(1, timeout=5_000)
+                splash_page.add_script_tag(url=BASE_URL.rstrip("/") + "/axe.min.js")
+                splash_font = splash_page.evaluate(
+                    """() => {
+                      const made = [...document.querySelectorAll('.maker-mark')];
+                      return {
+                        loaded: document.fonts.check('16px Paladins'),
+                        families: made.map((node) => getComputedStyle(node).fontFamily.split(',')[0]),
+                        sizes: made.map((node) => getComputedStyle(node).fontSize),
+                      };
+                    }"""
+                )
+                if not splash_font["loaded"] or any(name != "Paladins" for name in splash_font["families"]):
+                    raise AssertionError(f"the maker face did not apply: {splash_font!r}")
+                if splash_font["sizes"] != ["16px", "24px"]:
+                    raise AssertionError(f"the maker mark sizes changed: {splash_font['sizes']!r}")
+                splash_violations = splash_page.evaluate(
+                    """async (tags) => {
+                      const target = document.querySelector('.boot-screen');
+                      if (!target) return [{ id: 'missing-splash', nodes: 1 }];
+                      const result = await window.axe.run(target, {
+                        runOnly: { type: 'tag', values: tags },
+                      });
+                      return result.violations.map((item) => ({
+                        id: item.id, nodes: item.nodes.length,
+                      }));
+                    }""",
+                    AXE_TAGS,
+                )
+                if splash_violations:
+                    raise AssertionError(
+                        "WCAG 2.2 AA violations on boot screen: "
+                        + json.dumps(splash_violations, ensure_ascii=False)
+                    )
+                splash_page.clock.fast_forward(4_000)
+                expect(splash_page.locator(".boot-screen")).to_have_count(0, timeout=5_000)
+            finally:
+                splash_page.close()
+
             # A click on «رد کردن» leaves the splash immediately, and a second
             # visit in the same session is shorter than the first one. The
             # dismissal time is measured in the page (press -> removed), because
@@ -761,15 +815,16 @@ def main() -> int:
                 skip_page.route("**/*", api_route)
                 skip_page.add_init_script(
                     """
-                    window.__bootPressAt = null;
-                    window.__bootClosedAt = null;
+                    window.__boot = { face: null, gone: null, press: null };
                     document.addEventListener('pointerdown', function () {
-                      if (window.__bootPressAt === null) window.__bootPressAt = performance.now();
+                      if (window.__boot.press === null) window.__boot.press = performance.now();
                     }, true);
                     new MutationObserver(function () {
-                      if (window.__bootClosedAt === null && !document.querySelector('.boot-screen')
-                          && window.__bootPressAt !== null) {
-                        window.__bootClosedAt = performance.now();
+                      var mark = window.__boot;
+                      var screen = document.querySelector('.boot-screen');
+                      if (screen && mark.face === null) mark.face = performance.now();
+                      if (!screen && mark.face !== null && mark.gone === null) {
+                        mark.gone = performance.now();
                       }
                     }).observe(document, { childList: true, subtree: true });
                     """
@@ -780,22 +835,24 @@ def main() -> int:
                 skip.click()
                 expect(skip_page.locator(".boot-screen")).to_have_count(0, timeout=3_000)
                 dismissed = skip_page.evaluate(
-                    "() => window.__bootClosedAt !== null && window.__bootPressAt !== null"
-                    " ? window.__bootClosedAt - window.__bootPressAt : null"
+                    "() => window.__boot.press !== null && window.__boot.gone !== null"
+                    " ? window.__boot.gone - window.__boot.press : null"
                 )
                 if dismissed is None or dismissed > 800:
                     raise AssertionError(
                         f"the skip button did not dismiss the splash promptly: {dismissed!r}ms"
                     )
 
-                started = time.monotonic()
                 skip_page.reload(wait_until="domcontentloaded", timeout=20_000)
                 expect(skip_page.locator(".boot-screen")).to_have_count(0, timeout=4_000)
-                second_visit = time.monotonic() - started
-                if second_visit > 2.0:
+                second_visit = skip_page.evaluate(
+                    "() => window.__boot.face !== null && window.__boot.gone !== null"
+                    " ? window.__boot.gone - window.__boot.face : null"
+                )
+                if second_visit is None or second_visit > 1_600:
                     raise AssertionError(
                         "a repeat visit still waits like the first one: "
-                        f"{second_visit:.2f}s"
+                        f"{second_visit!r}ms"
                     )
             finally:
                 skip_page.close()
