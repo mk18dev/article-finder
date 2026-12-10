@@ -6,6 +6,7 @@ bounded JSON requests to their existing public functions.
 from __future__ import annotations
 
 import hmac
+import http.client
 import ipaddress
 import json
 import logging
@@ -17,7 +18,6 @@ import sys
 import time
 import urllib.error
 import urllib.parse
-import urllib.request
 from collections import deque
 from http.server import BaseHTTPRequestHandler
 from datetime import datetime, timezone
@@ -124,6 +124,26 @@ def _vitals_sink_timeout() -> float:
     return max(0.3, min(value, 5.0))
 
 
+def _vitals_sink_connection(url: str) -> http.client.HTTPConnection:
+    """Open the drain connection without following redirects.
+
+    `urlopen` would follow a 30x to any host, which would defeat the address
+    guard above; `http.client` speaks to exactly the vetted host and stops
+    there. TLS verification stays on for the public HTTPS case.
+    """
+    parsed = urllib.parse.urlsplit(url)
+    host = parsed.hostname or ""
+    timeout = _vitals_sink_timeout()
+    if parsed.scheme == "https":
+        return http.client.HTTPSConnection(
+            host,
+            parsed.port or 443,
+            timeout=timeout,
+            context=ssl.create_default_context(),
+        )
+    return http.client.HTTPConnection(host, parsed.port or 80, timeout=timeout)
+
+
 def forward_vitals(metrics: dict[str, float]) -> bool:
     """POST one sample to the configured drain; never raise.
 
@@ -141,13 +161,20 @@ def forward_vitals(metrics: dict[str, float]) -> bool:
     token = os.environ.get("ARTICLE_FINDER_VITALS_SINK_TOKEN", "").strip()
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    request = urllib.request.Request(url, data=body, method="POST", headers=headers)
+    parsed = urllib.parse.urlsplit(url)
+    path = parsed.path or "/"
+    if parsed.query:
+        path = f"{path}?{parsed.query}"
+    connection = _vitals_sink_connection(url)
     try:
-        with urllib.request.urlopen(request, timeout=_vitals_sink_timeout()) as response:
-            response.read(256)
-            return 200 <= int(response.status) < 300
+        connection.request("POST", path, body=body, headers=headers)
+        response = connection.getresponse()
+        response.read(256)
+        return 200 <= int(response.status) < 300
     except Exception:
         return False
+    finally:
+        connection.close()
 
 
 def run_vitals_report(payload: Any) -> dict[str, Any]:

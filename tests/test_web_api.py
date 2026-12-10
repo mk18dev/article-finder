@@ -417,6 +417,46 @@ class VitalsDrainTests(unittest.TestCase):
         self.assertTrue(api._vitals_sink_allowed("https://logs.example.com/in"))
         self.assertTrue(api._vitals_sink_allowed("http://localhost:9000/in"))
 
+    def test_does_not_follow_a_redirect_away_from_the_vetted_host(self):
+        """A 30x must not turn the drain into a request to another origin."""
+        landed: list[str] = []
+
+        class Elsewhere(BaseHTTPRequestHandler):
+            def do_POST(inner):  # noqa: N805 - http.server naming
+                landed.append(inner.path)
+                inner.send_response(204)
+                inner.end_headers()
+
+            def log_message(inner, *args):  # noqa: N805 - silence the test server
+                pass
+
+        other = ThreadingHTTPServer(("127.0.0.1", 0), Elsewhere)
+        threading.Thread(target=other.serve_forever, daemon=True).start()
+        target = f"http://127.0.0.1:{other.server_address[1]}/elsewhere"
+
+        class Redirector(BaseHTTPRequestHandler):
+            def do_POST(inner):  # noqa: N805 - http.server naming
+                inner.send_response(302)
+                inner.send_header("Location", target)
+                inner.end_headers()
+
+            def log_message(inner, *args):  # noqa: N805 - silence the test server
+                pass
+
+        redirector = ThreadingHTTPServer(("127.0.0.1", 0), Redirector)
+        threading.Thread(target=redirector.serve_forever, daemon=True).start()
+        entry = f"http://127.0.0.1:{redirector.server_address[1]}/drain"
+        try:
+            with patch.dict(os.environ, {"ARTICLE_FINDER_VITALS_SINK": entry}):
+                result = api.run_vitals_report({"metrics": [{"name": "LCP", "value": 900}]})
+        finally:
+            redirector.shutdown()
+            redirector.server_close()
+            other.shutdown()
+            other.server_close()
+        self.assertEqual(result, {"ok": True, "recorded": 1, "drained": False})
+        self.assertEqual(landed, [])
+
 
 class RequestBoundaryTests(unittest.TestCase):
     def test_health_contract_exposes_four_modes_and_cli_only_boundaries(self):
