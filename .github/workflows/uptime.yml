@@ -31,6 +31,12 @@ jobs:
     env:
       BASE_URL: ${{ inputs.base_url || 'https://mk18-article-finder.vercel.app' }}
     steps:
+      - name: Check out the incident helper
+        # Without this the failure step cannot find tools/uptime_incident.py and
+        # dies a second time, which is how an alert silently stops alerting.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: The API answers with the expected contract
         run: |
           set -euo pipefail
