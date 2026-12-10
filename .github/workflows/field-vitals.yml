@@ -53,13 +53,24 @@ jobs:
           set -euo pipefail
           mkdir -p dist/field
           python tools/field_sample.py --url "$BASE_URL" --visits "$VISITS" | tee dist/field/probe.jsonl
-          grep field_probe dist/field/probe.jsonl | grep metrics > dist/field/visits.jsonl
-          wc -l dist/field/visits.jsonl
+          grep web_vitals dist/field/probe.jsonl > dist/field/visits.jsonl || true
+          if [ ! -s dist/field/visits.jsonl ]; then
+            echo "::error::The probe produced no metrics; the summary would be empty."
+            exit 1
+          fi
+          echo "measured $(wc -l < dist/field/visits.jsonl) visits"
       - name: Summarize p50 and p75
         run: |
           set -euo pipefail
           python scripts/vitals_summary.py dist/field/visits.jsonl --json > dist/field/summary.json
           python scripts/vitals_summary.py dist/field/visits.jsonl | tee dist/field/summary.txt
+          python - <<'PY'
+          import json, pathlib
+          summary = json.loads(pathlib.Path("dist/field/summary.json").read_text())
+          if not summary.get("visits") or not summary.get("metrics"):
+              raise SystemExit("the p50/p75 summary is empty")
+          print("summary covers", summary["visits"], "visits")
+          PY
           {
             echo "### Field vitals from a GitHub runner"
             echo '```'
