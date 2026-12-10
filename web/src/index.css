@@ -541,6 +541,25 @@
   animation: boot-sheen 1.1s ease-in-out infinite;
 }
 
+/* The wave is a compositor-only transform: no layout work per frame. */
+.boot-wave-bar {
+  height: 1.5rem;
+  transform: scaleY(var(--boot-wave-rest, 1));
+  transform-origin: center;
+  will-change: transform;
+  animation: boot-wave var(--boot-wave-duration, 1.2s) ease-in-out infinite;
+  animation-delay: var(--boot-wave-delay, 0s);
+}
+
+.boot-wave-bar--still {
+  animation: none;
+}
+
+@keyframes boot-wave {
+  0%, 100% { transform: scaleY(0.3333); }
+  50% { transform: scaleY(1); }
+}
+
 @keyframes boot-sweep {
   to { transform: rotate(360deg); }
 }
@@ -561,5 +580,11 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /* Keep the wave's silhouette but stop the loop entirely. */
+  .boot-wave-bar {
+    animation: none !important;
+    transform: scaleY(var(--boot-wave-rest, 1)) !important;
   }
 }

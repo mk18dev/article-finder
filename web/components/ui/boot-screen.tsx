@@ -2,27 +2,10 @@ import * as React from "react";
 import { Emblem, MakerBadge } from "@/components/ui/brand";
 import { Button } from "@/components/ui/button";
 import { X } from "@/components/icons";
+import { SymmetricWave } from "@/components/ui/symmetric-wave";
 import { cn } from "@/lib/utils";
 
-// The wave brings framer-motion with it, so it loads as its own chunk while the
-// splash is already on screen; the static bars below hold the exact same box.
-const SymmetricWave = React.lazy(() => import("@/components/ui/symmetric-wave"));
-
 const SEEN_KEY = "article-finder-boot-seen";
-
-function WavePlaceholder() {
-  return (
-    <div className="mb-1 flex h-10 items-center justify-center gap-1.5" aria-hidden="true">
-      {[0, 1, 2, 3, 4, 3, 2, 1, 0].map((step, index) => (
-        <span
-          key={index}
-          className="w-1.5 rounded-full bg-brand/80"
-          style={{ height: 8 + step * 4 }}
-        />
-      ))}
-    </div>
-  );
-}
 
 type Phase = "loading" | "leaving" | "done";
 
@@ -187,9 +170,7 @@ export function BootScreen() {
             aria-label="آماده‌سازی برنامه"
             aria-valuetext={done >= STAGES.length ? "آماده" : label}
           >
-            <React.Suspense fallback={<WavePlaceholder />}>
-              <SymmetricWave />
-            </React.Suspense>
+            <SymmetricWave />
           </div>
           <div className="flex items-center justify-center gap-3 text-xs text-muted-foreground">
             <span data-testid="boot-stage" role="status" aria-live="polite">

@@ -262,6 +262,7 @@ export default function DataRain(props: DataRainProps) {
     let raf = 0;
     let last = 0;
     let acc = 0;
+    let bootTimer = 0;
     let frameEma = 16.7;
     let workEma = 4;
     let slowFrames = 0;
@@ -346,7 +347,13 @@ export default function DataRain(props: DataRainProps) {
     };
 
     const applyCount = (uniform: boolean): void => {
-      const auto = clamp(Math.round((w * h) / 520), 1200, 5200);
+      // A narrow screen gets a lighter field: the same look at phone density,
+      // but a third of the strokes per frame, which is what blocked the main
+      // thread during the boot splash on a throttled device.
+      const narrow = w < 768;
+      const auto = narrow
+        ? clamp(Math.round((w * h) / 1600), 420, 1200)
+        : clamp(Math.round((w * h) / 520), 1200, 5200);
       const requested = propsRef.current.count;
       targetCount = clamp(Math.round(requested !== undefined ? requested : auto), 1, MAX);
       setActive(targetCount * quality, uniform);
@@ -743,8 +750,8 @@ export default function DataRain(props: DataRainProps) {
       const rect = root.getBoundingClientRect();
       const nw = Math.max(1, rect.width || window.innerWidth);
       const nh = Math.max(1, rect.height || window.innerHeight);
-      let d = Math.min(window.devicePixelRatio || 1, 2);
-      if (nw * nh * d * d > 4.5e6) d = Math.sqrt(4.5e6 / (nw * nh));
+      let d = Math.min(window.devicePixelRatio || 1, 1.25);
+      if (nw * nh * d * d > 2.5e6) d = Math.sqrt(2.5e6 / (nw * nh));
       if (nw === w && nh === h && d === dpr) return;
 
       w = nw;
@@ -793,9 +800,15 @@ export default function DataRain(props: DataRainProps) {
 
     /* ─────────────── main loop ─────────────── */
 
+    // A drift of thin lines reads the same at 30 fps, and the loop then costs
+    // half the main-thread time of a 60 fps redraw.
+    const FRAME_MS = 1000 / 30;
+
     const frame = (now: number): void => {
       if (disposed) return;
+      raf = requestAnimationFrame(frame);
       const dtRaw = Math.max(0, now - last);
+      if (dtRaw < FRAME_MS - 1) return;
       last = now;
       acc += Math.min(0.05, dtRaw / 1000);
 
@@ -815,10 +828,10 @@ export default function DataRain(props: DataRainProps) {
         frameEma += (dtRaw - frameEma) * 0.05;
         workEma += (work - workEma) * 0.05;
       }
-      if (frameEma > 20) {
+      if (frameEma > FRAME_MS * 1.5) {
         slowFrames++;
         fastFrames = 0;
-      } else if (frameEma < 18.5 && workEma < 12) {
+      } else if (frameEma < FRAME_MS * 1.2 && workEma < 12) {
         fastFrames++;
         slowFrames = 0;
       } else {
@@ -834,8 +847,6 @@ export default function DataRain(props: DataRainProps) {
         fastFrames = 0;
         applyCount(false);
       }
-
-      raf = requestAnimationFrame(frame);
     };
 
     const start = (): void => {
@@ -852,6 +863,17 @@ export default function DataRain(props: DataRainProps) {
       } else if (live && !disposed) {
         start();
       }
+    };
+
+    // The splash covers the canvas, so animating behind it only spends the
+    // main thread that hydration and the first input need.
+    const startAfterBoot = (): void => {
+      if (disposed || !live) return;
+      if (document.querySelector(".boot-screen")) {
+        bootTimer = window.setTimeout(startAfterBoot, 200);
+        return;
+      }
+      start();
     };
 
     /* ─────────────── init ─────────────── */
@@ -893,12 +915,13 @@ export default function DataRain(props: DataRainProps) {
       window.addEventListener("blur", onLeave);
       document.documentElement.addEventListener("pointerleave", onLeave);
       document.addEventListener("visibilitychange", onVisibility);
-      start();
+      startAfterBoot();
     }
 
     return () => {
       disposed = true;
       live = false;
+      window.clearTimeout(bootTimer);
       cancelAnimationFrame(raf);
       raf = 0;
       window.removeEventListener("pointermove", onMove);

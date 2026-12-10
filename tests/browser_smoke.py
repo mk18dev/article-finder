@@ -41,7 +41,7 @@ def assert_header_brand(page, label: str) -> None:
     # emblem plus wordmark sit on the horizontal center of the viewport.
     if page.locator('[data-testid="engine-status"]').count() != 0:
         raise AssertionError(f"the header still shows a server status at {label}")
-    brand = page.locator('header a[aria-label="Article Finder، خانه"]').bounding_box()
+    brand = page.locator("header a:has(.wordmark)").bounding_box()
     # clientWidth, not innerWidth: a visible scrollbar shrinks the layout box,
     # and innerWidth would make a centered brand look off-center.
     viewport = page.evaluate("() => document.documentElement.clientWidth")
