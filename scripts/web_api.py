@@ -338,7 +338,7 @@ class RequestError(Exception):
 
 
 def _string(
-    value: Any,
+    value: object,
     field: str,
     limit: int,
     required: bool = False,

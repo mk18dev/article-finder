@@ -220,7 +220,7 @@ def irandoc_route(title: str) -> str:
 def external_candidate_records(doi: str, title: str) -> list[tuple[str, str]]:
     """Return lawful OA candidates with the metadata provider that surfaced them."""
     candidates_with_provider: list[tuple[str, str]] = []
-    providers = (
+    providers: tuple[tuple[str, Callable[[], list[str]]], ...] = (
         ("Unpaywall", lambda: unpaywall_candidates(doi)),
         ("Semantic Scholar", lambda: semantic_scholar_candidates(doi)),
         ("CORE", lambda: core_candidates(doi)),
