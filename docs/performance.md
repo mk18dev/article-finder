@@ -42,6 +42,29 @@ blocking time with the canvas, 211 ms with the canvas chunk blocked**. After the
 budget change the same probe reports 211 ms with the canvas running. That is the
 whole difference, attributed to one component rather than inferred from a score.
 
+## Measured against production, not only locally
+
+The numbers above are local: a production build on an idle machine. They say
+what the code can do, not what a visitor gets. After the deploy of commit
+`4a02e37`, the same Lighthouse run was repeated against
+`https://mk18-article-finder.vercel.app` with the network in the loop:
+
+| Profile | Runs | Performance | FCP | LCP | TBT | Accessibility / best-practices / SEO |
+|---|---|---|---|---|---|---|
+| Mobile (default) | 3 | 78, 81, 85 (median 81) | 1.4–1.5 s | 2.1–2.6 s | 0.26–0.44 s | 100 / 100 / 92–100 |
+| Desktop | 2 | 83, 94 | 0.3–1.3 s | 0.3–1.3 s | 0 ms | 100 / 100 / 100 |
+
+The gap between 86.5 locally and 81 in production is the network and Vercel's
+edge, not a regression: TBT stays under half a second and CLS is 0 in every
+run. Mobile run 1 is the only run that reported SEO 92; the other two reported
+100 with the same route-level metadata, so it is a sampling artefact until it
+reproduces.
+
+The field drain is deployed but **not connected**: a `report_vitals` POST to
+production answers `{"ok": true, "recorded": 1, "drained": false}` because
+`ARTICLE_FINDER_VITALS_SINK` is not set in the Vercel project. Lab data is all
+that exists today.
+
 ## What is gated and what is not
 
 `tests/lighthouse_budget.py` fails on:
