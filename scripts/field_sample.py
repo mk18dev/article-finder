@@ -13,7 +13,7 @@ collector: each visit prints one `web_vitals` line, the same shape
 `scripts/vitals_summary.py` already reads, so the runner number and the
 collector number are compared with one tool.
 
-    python tools/field_sample.py --url https://example.vercel.app --visits 5
+    python -m scripts.field_sample --url https://example.vercel.app --visits 5
 """
 from __future__ import annotations
 

@@ -13,7 +13,7 @@ and the disagreement is the most useful thing in this document.
 - Date: 2026-12-10 18:41 UTC, commit `a657720`, workflow run `48619034637`,
   artifact `field-vitals-48619034637` (retained 90 days)
 - Runner: `ubuntu-26.04`, region `westus2` (Azure), headless Chromium
-- Method: `tools/field_sample.py`, 5 cold visits of `/` at 390×844 DPR 2,
+- Method: `scripts/field_sample.py`, 5 cold visits of `/` at 390×844 DPR 2,
   LCP/CLS from `PerformanceObserver`, FCP from paint entries, TTFB from
   navigation timing, 6.5 s settle per visit
 - Summarised by `scripts/vitals_summary.py` (nearest-rank percentile)

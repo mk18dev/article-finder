@@ -1,16 +1,8 @@
 from __future__ import annotations
 
-import importlib.util
 import unittest
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location("field_sample", ROOT / "tools" / "field_sample.py")
-assert SPEC and SPEC.loader
-field_sample = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(field_sample)
-
-from scripts import vitals_summary  # noqa: E402 - after the module path is set
+from scripts import field_sample, vitals_summary
 
 
 class RecordShapeTests(unittest.TestCase):
