@@ -118,6 +118,8 @@ jobs:
           test -n "$GITLEAKS_BIN"
           "$GITLEAKS_BIN" dir . --redact --report-format sarif --report-path dist/security/gitleaks-current.sarif
           "$GITLEAKS_BIN" git --log-opts="--all" . --redact --report-format sarif --report-path dist/security/gitleaks-history.sarif
+      - name: Lint the workflow files themselves
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7
       - name: Lint Python source and tests
         run: ruff check scripts api tests
       - name: Type-check Python source
