@@ -18,6 +18,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: uptime-probe
+  cancel-in-progress: true
+
 jobs:
   probe:
     name: production probe
@@ -31,7 +35,7 @@ jobs:
           set -euo pipefail
           for attempt in 1 2 3; do
             status="$(curl --silent --show-error --output /tmp/health.json --write-out '%{http_code}' --max-time 15 "$BASE_URL/api" || true)"
-            if [ "$status" = "200" ] && python3 -c "import json; d=json.load(open('/tmp/health.json')); assert d['ok'] and d['version'] == '1.1.0' and d['auth_mode'] in {'public','key_required'}"; then
+            if [ "$status" = "200" ] && python3 -c "import json; d=json.load(open('/tmp/health.json')); assert d['ok'] and d['version'] == '1.1.0' and d['auth_mode'] in {'public','key_required'} and isinstance(d.get('vitals_drain'), bool)"; then
               echo "Production API healthy on attempt $attempt."
               exit 0
             fi

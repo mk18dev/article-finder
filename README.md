@@ -207,7 +207,7 @@ panel instead of a blank page. `npm --prefix web run test` runs the vitest unit 
 (course-data invariants, the splash contract, the error boundary and the digit helpers).
 
 - `GET /` serves the built dashboard from `web/dist`.
-- `GET /api` reports API health, supported actions and the active public POST limit.
+- `GET /api` reports API health, supported actions and the active public POST limit, plus `vitals_drain`, which is `true` only when a configured sink would pass the address guard.
 - `POST /api` accepts `discover_sources`, `verify_sources`, `check_draft` or
   `report_vitals` and returns structured JSON plus Markdown. `report_vitals`
   stores a bounded LCP/CLS/INP/FCP/TTFB sample as one `web_vitals` log line and
