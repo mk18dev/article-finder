@@ -168,7 +168,6 @@ function SiteHeader({ current, onNavigate }: { current: Route; onNavigate: (next
           href="#/home"
           onClick={goHome}
           className="flex min-w-0 items-center gap-2 rounded-full p-1 sm:gap-2.5"
-          aria-label="Article Finder، خانه"
           aria-current={current === "home" ? "page" : undefined}
         >
           <Emblem className="size-9 shrink-0 rounded-full ring-1 ring-border/70 sm:size-10" />
@@ -176,7 +175,12 @@ function SiteHeader({ current, onNavigate }: { current: Route; onNavigate: (next
             <span className="wordmark block truncate text-base leading-6 sm:text-lg" dir="ltr" lang="en">
               Article <span className="text-brand">Finder</span>
             </span>
-            <span className="hidden text-xs text-muted-foreground sm:block">کارگاه پژوهش شاهد‌محور</span>
+            <span
+              className="hidden text-xs text-muted-foreground sm:block"
+              aria-hidden="true"
+            >
+              کارگاه پژوهش شاهد‌محور
+            </span>
           </span>
         </a>
       </div>

@@ -6,6 +6,7 @@ bounded JSON requests to their existing public functions.
 from __future__ import annotations
 
 import hmac
+import ipaddress
 import json
 import logging
 import math
@@ -16,6 +17,7 @@ import sys
 import time
 import urllib.error
 import urllib.parse
+import urllib.request
 from collections import deque
 from http.server import BaseHTTPRequestHandler
 from datetime import datetime, timezone
@@ -80,11 +82,81 @@ def request_event(
 VITAL_METRICS = {"LCP": 60000.0, "FCP": 60000.0, "TTFB": 60000.0, "INP": 60000.0, "CLS": 10.0}
 
 
+def _vitals_sink_url() -> str:
+    """The optional log-drain endpoint, read per call so tests can set it."""
+    return os.environ.get("ARTICLE_FINDER_VITALS_SINK", "").strip()
+
+
+def _vitals_sink_allowed(url: str) -> bool:
+    """Only a public HTTPS endpoint, or a loopback one, may receive metrics.
+
+    A misconfigured sink must never turn this public endpoint into a probe for
+    a private network, and a plain-HTTP endpoint would expose the samples on
+    the wire. Literal private, link-local and reserved addresses are refused.
+    """
+    try:
+        parsed = urllib.parse.urlsplit(url)
+    except ValueError:
+        return False
+    if parsed.scheme not in {"https", "http"} or not parsed.hostname:
+        return False
+    if parsed.username or parsed.password:
+        return False
+    host = parsed.hostname
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        if host != "localhost":
+            return parsed.scheme == "https"
+        return parsed.scheme == "http"
+    if address.is_loopback:
+        return parsed.scheme == "http"
+    if address.is_private or address.is_link_local or address.is_reserved:
+        return False
+    return parsed.scheme == "https"
+
+
+def _vitals_sink_timeout() -> float:
+    try:
+        value = float(os.environ.get("ARTICLE_FINDER_VITALS_SINK_TIMEOUT", "1.5"))
+    except ValueError:
+        value = 1.5
+    return max(0.3, min(value, 5.0))
+
+
+def forward_vitals(metrics: dict[str, float]) -> bool:
+    """POST one sample to the configured drain; never raise.
+
+    Returns False when no sink is configured, the sink is refused by the
+    guard, or the write failed. A quiet failure is deliberate: a client that
+    is closing the tab must not receive an error for a best-effort beacon.
+    """
+    url = _vitals_sink_url()
+    if not url or not _vitals_sink_allowed(url):
+        return False
+    body = json.dumps(
+        {"event": "web_vitals", "metrics": metrics}, ensure_ascii=False
+    ).encode("utf-8")
+    headers = {"Content-Type": "application/json", "User-Agent": "article-finder-drain/1"}
+    token = os.environ.get("ARTICLE_FINDER_VITALS_SINK_TOKEN", "").strip()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request = urllib.request.Request(url, data=body, method="POST", headers=headers)
+    try:
+        with urllib.request.urlopen(request, timeout=_vitals_sink_timeout()) as response:
+            response.read(256)
+            return 200 <= int(response.status) < 300
+    except Exception:
+        return False
+
+
 def run_vitals_report(payload: Any) -> dict[str, Any]:
     """Store a bounded field-vitals sample as one structured log line.
 
     No URL, user agent, session or client address is accepted, so the record
     cannot be tied to a visit; only the metric name and its value survive.
+    When a drain is configured, the same record is also forwarded there so the
+    numbers survive the host's short log retention.
     """
     metrics = payload.get("metrics")
     if not isinstance(metrics, list) or not metrics:
@@ -106,11 +178,17 @@ def run_vitals_report(payload: Any) -> dict[str, Any]:
         if name in recorded:
             raise RequestError("سنجهٔ تکراری پذیرفته نمی‌شود.", 400)
         recorded[name] = round(float(value), 3)
+    drained = forward_vitals(recorded)
     try:
-        _LOGGER.info(json.dumps({"event": "web_vitals", "metrics": recorded}, ensure_ascii=False))
+        _LOGGER.info(
+            json.dumps(
+                {"event": "web_vitals", "metrics": recorded, "drained": drained},
+                ensure_ascii=False,
+            )
+        )
     except Exception:  # logging must never break a response
         pass
-    return {"ok": True, "recorded": len(recorded)}
+    return {"ok": True, "recorded": len(recorded), "drained": drained}
 
 
 def _public_post_limit() -> int:
