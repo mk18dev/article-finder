@@ -124,6 +124,12 @@ def _vitals_sink_timeout() -> float:
     return max(0.3, min(value, 5.0))
 
 
+def _vitals_drain_ready() -> bool:
+    """True only when a configured sink would actually be accepted."""
+    url = _vitals_sink_url()
+    return bool(url) and _vitals_sink_allowed(url)
+
+
 def _vitals_sink_connection(url: str) -> http.client.HTTPConnection:
     """Open the drain connection without following redirects.
 
@@ -906,6 +912,7 @@ class handler(BaseHTTPRequestHandler):
             ],
             "auth_mode": self._auth_mode(),
             "auth_configured": bool(os.environ.get("ARTICLE_FINDER_API_KEY")),
+            "vitals_drain": _vitals_drain_ready(),
             "rate_limit": {
                 "scope": "per-instance",
                 "public_posts_per_minute": _RATE_LIMITER.limit,

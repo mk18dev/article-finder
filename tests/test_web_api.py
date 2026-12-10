@@ -477,11 +477,30 @@ class RequestBoundaryTests(unittest.TestCase):
             },
         )
         self.assertIn("full-text-retrieval-cli", sent["payload"]["capabilities"])
+        self.assertIs(sent["payload"]["vitals_drain"], False)
         self.assertEqual(sent["payload"]["rate_limit"]["scope"], "per-instance")
         self.assertEqual(
             sent["payload"]["rate_limit"]["public_posts_per_minute"],
             api._RATE_LIMITER.limit,
         )
+
+    def test_health_reports_a_ready_drain_only_for_an_accepted_sink(self):
+        cases = {
+            "https://logs.example.com/in": True,
+            "https://192.168.1.10/in": False,
+            "http://example.com/in": False,
+            "": False,
+        }
+        for url, expected in cases.items():
+            with self.subTest(sink=url):
+                request = object.__new__(api.handler)
+                request.headers = {}
+                request.path = "/api"
+                sent = {}
+                request._send = lambda status, payload: sent.update(payload=payload)
+                with patch.dict(os.environ, {"ARTICLE_FINDER_VITALS_SINK": url}):
+                    request.do_GET()
+                self.assertIs(sent["payload"]["vitals_drain"], expected)
 
     def test_draft_limit_is_enforced_at_180000_characters(self):
         with self.assertRaises(api.RequestError) as raised:
