@@ -1,5 +1,5 @@
 {
-  "_comment": "Measured by the lighthouse workflow on ubuntu-latest: mobile 0.94 and desktop 1.00 for 06577fd (FCP 1.05 s, TBT 127 ms, CLS 0.003 on mobile). The gate fails below the committed value minus 0.04, and one run on a shared runner can lose a few points, so each floor sits ten points under the number CI actually produced. Raise a floor only with a CI run that reproduces the new score.",
+  "_comment": "Measured by the lighthouse workflow on ubuntu-latest: desktop 1.00 and mobile 0.94 for 06577fd, desktop 1.00 and mobile 0.95 for ef4a5cd (FCP 1.05 s, TBT 61 ms, CLS 0.001 on mobile). The gate fails below the committed value minus 0.04, and one run on a shared runner can lose a few points, so each floor sits ten points under the number CI actually produced. Raise a floor only with a CI run that reproduces the new score.",
   "desktop": { "performance": 0.94 },
-  "mobile": { "performance": 0.86 }
+  "mobile": { "performance": 0.90 }
 }
