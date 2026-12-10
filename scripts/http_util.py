@@ -21,7 +21,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 MAILTO = os.environ.get("ARTICLE_FINDER_MAILTO", "").strip()
 TIMEOUT = 30
@@ -100,7 +100,7 @@ def _getaddrinfo_bounded(host: str) -> list[tuple[Any, ...]]:
         raise TimeoutError(f"DNS resolution exceeded {DNS_TIMEOUT} seconds")
     if "error" in result:
         raise result["error"]
-    return result["infos"]
+    return cast("list[tuple[Any, ...]]", result["infos"])
 
 
 def _resolve_public_addresses(host: str) -> tuple[str, ...]:

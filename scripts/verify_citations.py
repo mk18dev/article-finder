@@ -306,6 +306,11 @@ def verify_all(document: Any) -> list[dict[str, Any]]:
     return results
 
 
+def safe(value: Any) -> str:
+    """Markdown-safe cell content for the report tables."""
+    return str(value or "").replace("|", "\\|").replace("\n", " ")
+
+
 def render_markdown(results: list[dict[str, Any]]) -> str:
     lines = [
         "# Citation verification report",
@@ -314,8 +319,6 @@ def render_markdown(results: list[dict[str, Any]]) -> str:
         "|---:|---|---|---|---|---:|---|---|---|---|",
     ]
     for item in results:
-        def safe(value):
-            return str(value or "").replace("|", "\\|").replace("\n", " ")
         citation = item.get("input") or {}
         notes = "; ".join((item.get("mismatches") or []) + (item.get("pending_reasons") or [])) or item.get("reason", "")
         updates = "; ".join(

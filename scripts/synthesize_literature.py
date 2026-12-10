@@ -234,7 +234,7 @@ def render_markdown(result: dict[str, Any]) -> str:
         lines.extend(["", "| Study | Year | Design | Direction | Finding extracted by reviewer | Limitations |",
                       "|---|---:|---|---|---|---|"])
         for study in item["studies"]:
-            def safe(value):
+            def safe(value: Any) -> str:
                 return str(value or "").replace("|", "\\|").replace("\n", " ")
             limitations = "; ".join(study.get("limitations") or [])
             lines.append("| " + " | ".join((

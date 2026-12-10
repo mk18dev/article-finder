@@ -18,7 +18,7 @@ import urllib.parse
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any, TypeGuard
+from typing import Any, TypeGuard, cast
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
@@ -793,7 +793,7 @@ def decide(work: Work, entry: dict[str, Any]) -> dict[str, Any]:
     """Assemble the verdict; the implementation lives in ``scripts/verdict.py``."""
     from verdict import decide as evaluate
 
-    return evaluate(work, entry)
+    return cast("dict[str, Any]", evaluate(work, entry))
 def build(entry: dict[str, Any]) -> tuple[dict[str, Any], Work]:
     work = enrich(crossref(str(entry["doi"])))
     return decide(work, entry), work
