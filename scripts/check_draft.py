@@ -113,7 +113,10 @@ def heading(line: str) -> tuple[str | None, str]:
 
 
 def parse(text: str) -> dict[str, str]:
-    buckets, present, cur, fallback = {}, [], None, None
+    buckets: dict[str, list[str]] = {}
+    present: list[str] = []
+    cur: str | None = None
+    fallback: str | None = None
     for ln in text.splitlines():
         key, inline = heading(ln)
         if key:
@@ -351,7 +354,7 @@ def h_recent_years(t: str, ctx: dict[str, str]) -> tuple[bool | None, str]:
     lo, hi = this - 5, this
     recent = [y for y in greg if lo <= y <= hi] + [y for y in solar if lo - 621 <= y <= hi - 621]
     return None, T(f"years mentioned: {greg + solar or 'none'}; within the last 5 years ({lo}-{hi}): {recent or 'none'}",
-                   f"سال‌های ذکرشده: {LST(greg + solar)}؛ در ۵ سال اخیر ({N(lo)}-{N(hi)}): {LST(recent)}")
+                   f"سال‌های ذکرشده: {LST([str(y) for y in greg + solar])}؛ در ۵ سال اخیر ({N(lo)}-{N(hi)}): {LST([str(y) for y in recent])}")
 
 
 def h_table_labels(t: str, ctx: dict[str, str]) -> tuple[bool | None, str]:
@@ -531,7 +534,7 @@ def load_manual(path: str | None) -> dict[str, tuple[bool | None, str]]:
 
 
 def evaluate(secs: dict[str, str], manual: dict[str, tuple[bool | None, str]]) -> list[Row]:
-    results = []
+    results: list[Row] = []
     for rid, sec, kind, fn, en, fa in RULES:
         if sec not in secs:
             results.append((rid, sec, False, T("section missing from the draft",

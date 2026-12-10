@@ -21,6 +21,11 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 from http_util import fetch_json  # noqa: E402
 
+
+def _translation(table: dict[str, str]) -> dict[int, str | int | None]:
+    """Map character pairs to the table str.maketrans accepts."""
+    return {ord(key): value for key, value in table.items()}
+
 TITLE_MATCH_THRESHOLD = 0.92
 
 
@@ -58,7 +63,7 @@ def normalize_doi(value: Any) -> str:
 
 def normalize_text(value: Any) -> str:
     text = unicodedata.normalize("NFKC", str(value or ""))
-    text = text.translate(str.maketrans({"ي": "ی", "ى": "ی", "ك": "ک", "ـ": ""}))
+    text = text.translate(str.maketrans(_translation({"ي": "ی", "ى": "ی", "ك": "ک", "ـ": ""})))
     text = text.replace("\u200c", "").replace("\u200f", "").replace("\u200e", "")
     return " ".join(re.findall(r"[\w]+", text.casefold(), flags=re.UNICODE))
 
@@ -234,7 +239,7 @@ def verify_citation(citation: dict[str, Any]) -> dict[str, Any]:
     params = urllib.parse.urlencode({"query.bibliographic": query, "rows": 5})
     payload = fetch_json("https://api.crossref.org/works?" + params)
     items = (payload.get("message") or {}).get("items") or []
-    candidates = []
+    candidates: list[dict[str, Any]] = []
     for item in items[:5]:
         if not isinstance(item, dict):
             continue
