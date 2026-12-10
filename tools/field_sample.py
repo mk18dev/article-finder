@@ -9,8 +9,9 @@ Two things happen per visit:
    PerformanceObserver and paint entries, TTFB from the navigation timing.
 
 The second part is what makes the result usable from a CI runner without a
-collector: it prints one JSON line per visit in the shape
-`scripts/vitals_summary.py` already reads.
+collector: each visit prints one `web_vitals` line, the same shape
+`scripts/vitals_summary.py` already reads, so the runner number and the
+collector number are compared with one tool.
 
     python tools/field_sample.py --url https://example.vercel.app --visits 5
 """
@@ -19,8 +20,7 @@ from __future__ import annotations
 import argparse
 import json
 import time
-
-from playwright.sync_api import sync_playwright
+from typing import Any
 
 MOBILE = "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
 
@@ -56,7 +56,22 @@ COLLECT = """
 """
 
 
+def record(visit: int, metrics: dict[str, Any], source: str = "runner_probe") -> str:
+    """One line in the shape `scripts/vitals_summary.py` parses.
+
+    The shape is shared on purpose: a runner sample and a collector record must
+    go through the same percentile code, or the two numbers silently disagree.
+    """
+    return json.dumps(
+        {"event": "web_vitals", "source": source, "visit": visit, "metrics": metrics},
+        sort_keys=True,
+    )
+
+
 def main() -> int:
+    # Imported here so the module (and its tests) load without the browser stack.
+    from playwright.sync_api import sync_playwright
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", required=True)
     parser.add_argument("--visits", type=int, default=5)
@@ -80,7 +95,7 @@ def main() -> int:
                 # Let the dashboard send its own record before the page dies.
                 page.evaluate("() => window.dispatchEvent(new Event('pagehide'))")
                 page.wait_for_timeout(600)
-                print(json.dumps({"event": "field_probe", "visit": index, "metrics": metrics}), flush=True)
+                print(record(index, metrics), flush=True)
                 context.close()
         finally:
             browser.close()
