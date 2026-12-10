@@ -14,10 +14,10 @@ It reads `GH_TOKEN` from the environment and only talks to the GitHub API.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import urllib.error
-import urllib.request
 
 API = "https://api.github.com"
 LABEL = "uptime"
@@ -48,21 +48,36 @@ def plan(open_issue: int | None, base_url: str, run_url: str, sha: str, when: st
 
 
 def call(method: str, path: str, payload: dict[str, object] | None = None) -> object:
+    """One GitHub API call over a fixed host, with no redirect following.
+
+    `http.client` is used on purpose: `urllib` would follow a `30x` to another
+    host and bandit flags it (B310). The host is a constant, so there is nothing
+    dynamic to validate, unlike the vitals sink.
+    """
     repo = os.environ["GITHUB_REPOSITORY"]
     token = os.environ["GH_TOKEN"]
-    data = json.dumps(payload).encode("utf-8") if payload is not None else None
-    request = urllib.request.Request(
-        f"{API}/repos/{repo}{path}",
-        data=data,
-        method=method,
-        headers={
-            "Authorization": f"Bearer {token}",
-            "Accept": "application/vnd.github+json",
-            "Content-Type": "application/json",
-        },
-    )
-    with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 - fixed host
-        return json.loads(response.read() or b"null")
+    body = json.dumps(payload).encode("utf-8") if payload is not None else None
+    connection = http.client.HTTPSConnection("api.github.com", timeout=30)
+    try:
+        connection.request(
+            method,
+            f"/repos/{repo}{path}",
+            body=body,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Accept": "application/vnd.github+json",
+                "Content-Type": "application/json",
+            },
+        )
+        response = connection.getresponse()
+        raw = response.read()
+        if response.status >= 400:
+            raise urllib.error.HTTPError(
+                f"{API}/repos/{repo}{path}", response.status, response.reason, response.headers, None
+            )
+        return json.loads(raw or b"null")
+    finally:
+        connection.close()
 
 
 def open_incident() -> int | None:
