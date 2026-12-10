@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import io
 import json
+import os
+import threading
 import time
 import urllib.error
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -315,7 +318,7 @@ class VitalsReportTests(unittest.TestCase):
                     {"name": "CLS", "value": 0.02},
                 ]
             })
-        self.assertEqual(result, {"ok": True, "recorded": 2})
+        self.assertEqual(result, {"ok": True, "recorded": 2, "drained": False})
         self.assertEqual(len(records.output), 1)
         self.assertIn('"event": "web_vitals"', records.output[0])
         self.assertIn('"LCP": 1834.5', records.output[0])
@@ -346,6 +349,73 @@ class VitalsReportTests(unittest.TestCase):
             api.run_vitals_report({
                 "metrics": [{"name": "FCP", "value": 1}] * (len(api.VITAL_METRICS) + 1)
             })
+
+
+class VitalsDrainTests(unittest.TestCase):
+    """The optional drain must deliver the record and never break the response."""
+
+    def setUp(self):
+        self.received: list[dict] = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(inner):  # noqa: N805 - http.server naming
+                length = int(inner.headers.get("Content-Length", "0"))
+                self.received.append({
+                    "body": json.loads(inner.rfile.read(length)),
+                    "auth": inner.headers.get("Authorization"),
+                })
+                inner.send_response(204)
+                inner.end_headers()
+
+            def log_message(inner, *args):  # noqa: N805 - silence the test server
+                pass
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.url = f"http://127.0.0.1:{self.server.server_address[1]}/drain"
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+    def test_forwards_one_bounded_record_and_reports_it(self):
+        with patch.dict(os.environ, {"ARTICLE_FINDER_VITALS_SINK": self.url}):
+            result = api.run_vitals_report({"metrics": [{"name": "CLS", "value": 0.05}]})
+        self.assertEqual(result, {"ok": True, "recorded": 1, "drained": True})
+        self.assertEqual(
+            self.received, [{"body": {"event": "web_vitals", "metrics": {"CLS": 0.05}},
+                             "auth": None}]
+        )
+
+    def test_sends_the_optional_bearer_token(self):
+        env = {
+            "ARTICLE_FINDER_VITALS_SINK": self.url,
+            "ARTICLE_FINDER_VITALS_SINK_TOKEN": "drain-secret",
+        }
+        with patch.dict(os.environ, env):
+            api.run_vitals_report({"metrics": [{"name": "LCP", "value": 900}]})
+        self.assertEqual(self.received[0]["auth"], "Bearer drain-secret")
+
+    def test_a_broken_sink_never_fails_the_request(self):
+        with patch.dict(os.environ, {"ARTICLE_FINDER_VITALS_SINK": "http://127.0.0.1:1/drain"}):
+            result = api.run_vitals_report({"metrics": [{"name": "INP", "value": 120}]})
+        self.assertEqual(result, {"ok": True, "recorded": 1, "drained": False})
+
+    def test_refuses_a_private_or_plaintext_destination(self):
+        refused = [
+            "http://example.com/drain",          # plaintext on the public internet
+            "http://10.0.0.5/drain",             # private address
+            "https://192.168.1.10/drain",        # private address over TLS
+            "https://user:pass@example.com/x",   # credentials in the URL
+            "file:///etc/passwd",
+            "",
+        ]
+        for url in refused:
+            with self.subTest(url=url):
+                self.assertFalse(api._vitals_sink_allowed(url))
+        self.assertTrue(api._vitals_sink_allowed("https://logs.example.com/in"))
+        self.assertTrue(api._vitals_sink_allowed("http://localhost:9000/in"))
 
 
 class RequestBoundaryTests(unittest.TestCase):

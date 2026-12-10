@@ -146,7 +146,7 @@ The suite is network-free and additionally covers source evidence gates, citatio
 
 The browser suite (`tests/browser_smoke.py`, Chromium/Firefox/WebKit) covers the six routes at 360/390/768/1440px, axe-core with the WCAG 2.2 AA tags, the splash contract and timings, and the accessibility rules axe does not test: WCAG 1.4.10 reflow at 640×512 and 320×640, 1.4.12 text spacing, 44px targets, and keyboard-only navigation. `tests/lighthouse_budget.py` turns a Lighthouse JSON report into a pass/fail budget (accessibility, best-practices, SEO, FCP and CLS are hard gates; performance is a regression ratchet against `tests/lighthouse-baseline.json`, and [`docs/performance.md`](docs/performance.md) records the measured numbers and why they are still low), and `npm --prefix web run test:coverage` gates the dashboard unit suite on measured coverage (60% statements, 68% branches). The dashboard job runs on Node 22 and 24.
 
-Field vitals from real visits arrive as one `web_vitals` JSON line per visit in the platform log; `scripts/web_api.py` never records a URL, a user agent or an address, and the local JSON logger writes to stderr, so a log drain on the host is the only missing piece for a dashboard. A scheduled `uptime.yml` probe checks the production API and two routes twice an hour and needs no extra service.
+Field vitals from real visits arrive as one `web_vitals` JSON line per visit in the platform log; `scripts/web_api.py` never records a URL, a user agent or an address. Set `ARTICLE_FINDER_VITALS_SINK` to a public HTTPS collector (and optionally `ARTICLE_FINDER_VITALS_SINK_TOKEN` for a bearer token) and the same bounded record is forwarded there, because hosted logs are short-lived. The guard refuses plain HTTP, credentials in the URL and private addresses. `scripts/vitals_summary.py` turns exported JSON lines, or the `message` field of a log-drain record, into per-metric count/min/p50/p75/max. Without a sink the line still goes to stderr and the endpoint reports `"drained": false`; nothing is dropped and no visit is ever identified. A scheduled `uptime.yml` probe checks the production API and two routes twice an hour and needs no extra service.
 
 | Bug | What it did |
 |---|---|
@@ -165,7 +165,7 @@ requirements-browser.txt pinned Playwright browser-test dependency
 requirements-quality.txt pinned Ruff, Bandit and pip-audit tools
 skills/               nine specialized research and engineering playbooks
 references/           the rule set, gates, rubric, reading rules, verification map
-scripts/              search_databases · verify_source · verdict · verify_citations · citation_crosswalk · prisma_review · synthesize_literature · render_table · fetch_pdf · check_draft · check_ids · web_api · http_util
+scripts/              search_databases · verify_source · verdict · verify_citations · citation_crosswalk · prisma_review · synthesize_literature · render_table · fetch_pdf · check_draft · check_ids · web_api · vitals_summary · http_util
 tests/                regression tests for every script and package
 examples/             fixtures whose real output the docs show
 web/                  React + Vite dashboard (components, lib, views, dist)
@@ -212,7 +212,9 @@ panel instead of a blank page. `npm --prefix web run test` runs the vitest unit 
   `report_vitals` and returns structured JSON plus Markdown. `report_vitals`
   stores a bounded LCP/CLS/INP/FCP/TTFB sample as one `web_vitals` log line and
   accepts no URL, user agent, session or client address, so a sample cannot be
-  tied to a visit.
+  tied to a visit. With `ARTICLE_FINDER_VITALS_SINK` set, the same record is
+  forwarded to that HTTPS collector and the response says `"drained": true`;
+  the write is best-effort and can never fail the request.
 - `discover_sources` performs a real Crossref bibliographic search and records
   the exact query URL, matched DOI and UTC timestamp. It returns candidates,
   never approvals.
@@ -247,7 +249,7 @@ simultaneous POST processing at four requests and rejects excess work with HTTP
 unverified research evidence remains pending; the service
 does not claim that a reviewer attestation or an indexing record is true merely
 because it was submitted. Remote metadata requests use bounded timeouts and
-retries. The API runs public by default: with no `ARTICLE_FINDER_API_KEY` it answers without an access key, on Vercel too, so a fresh deploy needs no setup. Setting `ARTICLE_FINDER_API_KEY` turns the deployment private: the browser then sends that Article Finder access key only for the current request and does not persist it, and it is not an LLM/provider key. Set the same value as a Sensitive Production environment variable in Vercel if you want the private mode. Setting `ARTICLE_FINDER_PUBLIC_MODE=0` without a key makes the server answer 503 instead of serving anonymous traffic (fail-closed); leave it unset for the public default. The health endpoint reports the active auth mode.
+retries. The API runs public by default: with no `ARTICLE_FINDER_API_KEY` it answers without an access key, on Vercel too, so a fresh deploy needs no setup. Setting `ARTICLE_FINDER_API_KEY` turns the deployment private: the browser then sends that Article Finder access key only for the current request and does not persist it, and it is not an LLM/provider key. Set the same value as a Sensitive Production environment variable in Vercel if you want the private mode. Setting `ARTICLE_FINDER_PUBLIC_MODE=0` without a key makes the server answer 503 instead of serving anonymous traffic (fail-closed); leave it unset for the public default. The health endpoint reports the active auth mode. For field vitals that outlive the platform log, add `ARTICLE_FINDER_VITALS_SINK` (public HTTPS URL, optional `ARTICLE_FINDER_VITALS_SINK_TOKEN`) as a Production environment variable; without it the samples stay in stderr only and the API reports `"drained": false`.
 
 ### Local development
 

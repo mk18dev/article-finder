@@ -1,10 +1,18 @@
-import { motion, useReducedMotion } from "framer-motion";
+import * as React from "react";
 import { cn } from "@/lib/utils";
 
-/** The delay multiplier for each bar; the shape is a symmetric wave. */
+/**
+ * The delay multiplier for each bar; the shape is a symmetric wave.
+ *
+ * The motion is CSS-only. An earlier version imported an animation runtime that
+ * pulled 49 kB (gzip) into the splash and ran a spring loop on the main thread
+ * while the page was booting. A keyframe on `transform` is handed to the
+ * compositor instead, so the splash no longer competes with hydration.
+ */
 const SHAPE = [0, 1, 2, 3, 4, 3, 2, 1, 0];
 const LOW = 8;
 const HIGH = 24;
+const TALL = HIGH;
 
 export interface SymmetricWaveProps {
   /** Tailwind colour class for the bars; they inherit nothing by default. */
@@ -28,34 +36,33 @@ export function SymmetricWave({
   className,
   still,
 }: SymmetricWaveProps) {
-  const reduce = useReducedMotion();
-  const paused = still ?? reduce;
-  const profile = SHAPE.map((step) => LOW + step * 4);
+  const style = {
+    "--boot-wave-duration": `${duration}s`,
+  } as React.CSSProperties;
 
   return (
-    <div className={cn("flex h-10 items-center justify-center gap-1.5", className)} aria-hidden="true">
-      {SHAPE.map((step, index) =>
-        paused ? (
+    <div
+      className={cn("boot-wave mb-1 flex h-10 items-center justify-center gap-1.5", className)}
+      style={style}
+      data-testid="boot-wave"
+      aria-hidden="true"
+    >
+      {SHAPE.map((step, index) => {
+        const rest = (LOW + step * 4) / TALL;
+        return (
           <span
             key={index}
-            className={cn("w-1.5 rounded-full", barClassName)}
-            style={{ height: profile[index] }}
+            data-testid="boot-wave-bar"
+            className={cn("boot-wave-bar w-1.5 rounded-full", barClassName, still && "boot-wave-bar--still")}
+            style={
+              {
+                "--boot-wave-delay": `${(step * 0.09).toFixed(2)}s`,
+                "--boot-wave-rest": String(rest),
+              } as React.CSSProperties
+            }
           />
-        ) : (
-          <motion.span
-            key={index}
-            className={cn("w-1.5 rounded-full", barClassName)}
-            initial={{ height: profile[index] }}
-            animate={{ height: [LOW, HIGH, LOW] }}
-            transition={{
-              duration,
-              repeat: Infinity,
-              delay: step * 0.09,
-              ease: "easeInOut",
-            }}
-          />
-        ),
-      )}
+        );
+      })}
     </div>
   );
 }
