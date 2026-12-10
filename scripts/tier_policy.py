@@ -9,7 +9,8 @@ _POLICY_PATH = Path(__file__).with_name("tier-policy.json")
 
 
 def load_policy() -> dict[str, Any]:
-    return json.loads(_POLICY_PATH.read_text(encoding="utf-8"))
+    policy: dict[str, Any] = json.loads(_POLICY_PATH.read_text(encoding="utf-8"))
+    return policy
 
 
 def compute_tier(
