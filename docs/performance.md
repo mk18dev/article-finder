@@ -60,11 +60,14 @@ run. Mobile run 1 is the only run that reported SEO 92; the other two reported
 100 with the same route-level metadata, so it is a sampling artefact until it
 reproduces.
 
-The field drain is now connected. `ARTICLE_FINDER_VITALS_SINK` is set on the
-Vercel project, `GET /api` reports `"vitals_drain": true`, and the first
-snapshot of real p75 numbers is in `docs/field-vitals.md` (6 visits, LCP
-p75 4.85 s, CLS 0). The pipeline is real; the numbers still come from
-sequential headless visits, not from organic traffic.
+The field drain is connected. `ARTICLE_FINDER_VITALS_SINK` is set on the
+Vercel project, `GET /api` reports `"vitals_drain": true`, and
+`docs/field-vitals.md` holds two samples. The one to trust is the runner sample:
+5 cold visits from a GitHub runner measured LCP p75 560 ms, TTFB p75 93 ms,
+CLS p75 0.001 — all inside the "good" Core Web Vitals band. The earlier
+residential sample (LCP p75 4.85 s) tracked its own TTFB of 2.9 s, so it measured
+that network path, not the product. Neither is organic traffic: no real-user p75
+or INP distribution exists yet.
 
 ## What is gated and what is not
 
