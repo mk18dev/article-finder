@@ -7,7 +7,7 @@ step while the job still reports the probe failure twice. This module keeps the
 HTTP calls and the decision in Python, so the logic is unit-tested and the
 workflow only passes it the run details.
 
-    python tools/uptime_incident.py --base-url URL --run-url URL --sha SHA
+    python -m scripts.uptime_incident --base-url URL --run-url URL --sha SHA
 
 It reads `GH_TOKEN` from the environment and only talks to the GitHub API.
 """
