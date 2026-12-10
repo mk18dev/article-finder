@@ -10,11 +10,13 @@ from __future__ import annotations
 
 import mimetypes
 import os
-from http.server import ThreadingHTTPServer
+import socket
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from scripts.web_api import handler as APIHandler, http_util
+from scripts import http_util
+from scripts.web_api import handler as APIHandler
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST_ENV = "ARTICLE_FINDER_WEB_DIST"
@@ -51,7 +53,8 @@ SECURITY_HEADERS = (
         "img-src 'self' data: blob:; font-src 'self'; "
         "connect-src 'self' https://api.openalex.org; "
         "worker-src 'self' blob:; object-src 'none'; "
-        "base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+        "base-uri 'self'; frame-ancestors 'none'; form-action 'self'; "
+        "upgrade-insecure-requests",
     ),
 )
 
@@ -75,12 +78,19 @@ class RequestTimeoutHTTPServer(ThreadingHTTPServer):
 
     request_timeout = 10.0
 
-    def __init__(self, server_address, RequestHandlerClass, bind_and_activate=True, *, request_timeout=None):
+    def __init__(
+        self,
+        server_address: tuple[str, int],
+        RequestHandlerClass: type[BaseHTTPRequestHandler],
+        bind_and_activate: bool = True,
+        *,
+        request_timeout: float | None = None,
+    ) -> None:
         if request_timeout is not None:
             self.request_timeout = float(request_timeout)
         super().__init__(server_address, RequestHandlerClass, bind_and_activate)
 
-    def get_request(self):
+    def get_request(self) -> tuple[socket.socket, tuple[str, int]]:
         request, client_address = super().get_request()
         request.settimeout(self.request_timeout)
         return request, client_address
