@@ -14,7 +14,7 @@ All notable changes to this skill and web app. Format: [Keep a Changelog](https:
 - `.github/workflows/field-vitals.yml` samples production from a GitHub runner daily and on demand, summarises p50/p75 with `scripts/vitals_summary.py`, and keeps the JSONL and summary as a 90-day artifact. First sample (`48619034637`, 5 cold visits, `westus2`): LCP p75 560 ms, TTFB p75 93 ms, FCP p75 228 ms, CLS p75 0.001 — all inside the "good" band.
 - That run exposed a silent bug worth naming: the probe wrote `event: field_probe` while the summariser only reads `event: web_vitals`, so the step printed "no web_vitals record found" and still reported success. `scripts/field_sample.py` now emits the shared shape, `tests/test_field_sample.py` feeds its lines through the summariser, and the step fails when the metrics file is empty.
 - `docs/field-vitals.md` now carries both samples side by side: the runner one above, and the earlier residential one (LCP p75 4.85 s) where LCP tracked a 2.9 s TTFB. The second measured that connection, not the product, and is labelled as such instead of being quoted as the site's performance.
-- Tests: 564 pytest cases, 38 dashboard unit tests, the browser suite on Chromium, Firefox and WebKit, and the accessibility-tree audit on Chromium.
+- Tests: 564 Python tests (`unittest`), 38 dashboard unit tests, the browser suite on Chromium, Firefox and WebKit, and the accessibility-tree audit on Chromium.
 
 ### A typed codebase, workflows that lint, and the tree a screen reader reads
 - `mypy` now runs in CI over `scripts/` and `api/` and is clean on 20 files (24 errors fixed, mostly missing container and return types); `mypy.ini` and `requirements-quality.txt` pin it. `tsc -b` already gated the dashboard with `"strict": true`.
