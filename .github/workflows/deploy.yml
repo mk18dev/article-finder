@@ -41,7 +41,7 @@ jobs:
                 --jq '[.workflow_runs[] | select(.head_sha == env.SHA) | select(.status == "completed")] | (.[0].conclusion // "pending")')
               case "$state" in
                 success) echo "$workflow: success" ;;
-                pending) pending=1; echo "$workflow: still running" ;;
+                pending) pending=1; echo "$workflow: still running (attempt $attempt/60)" ;;
                 *) echo "::error::$workflow concluded $state for $SHA"; exit 1 ;;
               esac
             done

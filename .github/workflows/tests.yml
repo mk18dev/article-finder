@@ -187,6 +187,7 @@ jobs:
             if curl --fail --silent http://127.0.0.1:8000/api >/dev/null; then
               exit 0
             fi
+            echo "waiting for the API (attempt $attempt/30)"
             sleep 1
           done
           cat /tmp/article-finder-server.log
