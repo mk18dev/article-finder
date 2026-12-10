@@ -1,9 +1,10 @@
 name: field vitals
 
-# Samples the deployed dashboard from a GitHub runner, then archives whatever
-# the collector holds. The runner's network is not the author's network, so the
-# p75 here says more about the product than one laptop does. The artifact is the
-# durable copy: the free collector keeps requests for a limited time.
+# Samples the deployed dashboard from a GitHub runner, then archives the result.
+# The runner's network is not the author's network, so the p75 here says more
+# about the product than one laptop does. The workflow measures the page from
+# the outside (LCP, CLS, FCP, TTFB) and lets the dashboard send its own record
+# too; the artifact is the durable copy, because the free collector expires.
 on:
   schedule:
     - cron: "23 6 * * *"
@@ -17,7 +18,7 @@ on:
       visits:
         description: How many visits to make
         required: false
-        default: "3"
+        default: "5"
         type: string
 
 permissions:
@@ -34,7 +35,7 @@ jobs:
     timeout-minutes: 20
     env:
       BASE_URL: ${{ inputs.base_url || 'https://mk18-article-finder.vercel.app' }}
-      VISITS: ${{ inputs.visits || '3' }}
+      VISITS: ${{ inputs.visits || '5' }}
       COLLECTOR: ${{ vars.VITALS_COLLECTOR }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -47,30 +48,38 @@ jobs:
         run: python -m pip install -r requirements.txt -r requirements-browser.txt
       - name: Install the pinned browser engine
         run: python -m playwright install --with-deps chromium
-      - name: Visit the deployment so it measures itself
-        run: python tools/field_sample.py --url "$BASE_URL" --visits "$VISITS"
-      - name: Pull the collector into JSONL
-        if: env.COLLECTOR != ''
+      - name: Visit the deployment and measure it from here
         run: |
           set -euo pipefail
           mkdir -p dist/field
-          python -m scripts.vitals_pull --url "$COLLECTOR/requests" > dist/field/field.jsonl
-          wc -l dist/field/field.jsonl
+          python tools/field_sample.py --url "$BASE_URL" --visits "$VISITS" | tee dist/field/probe.jsonl
+          grep field_probe dist/field/probe.jsonl | grep metrics > dist/field/visits.jsonl
+          wc -l dist/field/visits.jsonl
       - name: Summarize p50 and p75
-        if: env.COLLECTOR != ''
         run: |
           set -euo pipefail
-          python scripts/vitals_summary.py dist/field/field.jsonl --json > dist/field/summary.json
-          python scripts/vitals_summary.py dist/field/field.jsonl | tee dist/field/summary.txt
+          python scripts/vitals_summary.py dist/field/visits.jsonl --json > dist/field/summary.json
+          python scripts/vitals_summary.py dist/field/visits.jsonl | tee dist/field/summary.txt
           {
-            echo "### Field vitals"
+            echo "### Field vitals from a GitHub runner"
             echo '```'
             cat dist/field/summary.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-      - name: Say so when the collector is not configured
-        if: env.COLLECTOR == ''
-        run: echo "::warning::VITALS_COLLECTOR is not set, so the visits were made but nothing was archived."
+      - name: Pull the collector when one is configured
+        # The free inbox expires; that is a collector problem, not a code
+        # regression, so it annotates the run instead of turning it red.
+        if: env.COLLECTOR != ''
+        continue-on-error: true
+        run: |
+          python -m scripts.vitals_pull --url "$COLLECTOR/requests" > dist/field/collector.jsonl
+          wc -l dist/field/collector.jsonl
+      - name: Say so when the collector gave nothing
+        if: always() && env.COLLECTOR != ''
+        run: |
+          if [ ! -s dist/field/collector.jsonl ]; then
+            echo "::warning::The collector returned no records; it has most likely expired. The runner measurement above is unaffected."
+          fi
       - name: Archive the sample
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

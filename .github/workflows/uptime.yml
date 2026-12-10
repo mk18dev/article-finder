@@ -55,6 +55,19 @@ jobs:
           status="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 20 "$BASE_URL/deck")"
           test "$status" = "200"
           echo "Dashboard shell and /deck route answered."
+      - name: The dashboard sends the security headers the policy promises
+        run: |
+          set -euo pipefail
+          headers="$(curl --silent --show-error --dump-header - --output /dev/null --max-time 20 "$BASE_URL/")"
+          echo "$headers" | grep -qi '^content-security-policy:' || {
+            echo "::error::The deployment serves no Content-Security-Policy."
+            exit 1
+          }
+          echo "$headers" | grep -qi '^x-frame-options: *deny' || {
+            echo "::error::The deployment serves no X-Frame-Options: DENY."
+            exit 1
+          }
+          echo "Security headers present on the deployment."
       - name: Open an incident issue when the probe fails
         # A red run notifies watchers, but a closed issue is a record with a
         # history and a place to write what happened. One open issue at a time.
@@ -62,15 +75,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set -euo pipefail
-          gh label create uptime --color B60205 --description "Production probe failure" --force >/dev/null 2>&1 || true
-          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          body="$(printf 'The probe of `%s` failed.\n\nRun: %s\nCommit: %s\nTime: %s\n' \
-            "$BASE_URL" "$run_url" "$GITHUB_SHA" "$(date -u +%FT%TZ)")"
-          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --label uptime --state open --json number --jq '.[0].number // empty')"
-          if [ -n "$existing" ]; then
-            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$body"
-            echo "Commented on open incident #$existing."
-          else
-            gh issue create --repo "$GITHUB_REPOSITORY" --label uptime --title "Production probe failed: $BASE_URL" --body "$body"
-          fi
+          python tools/uptime_incident.py \
+            --base-url "$BASE_URL" \
+            --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --sha "$GITHUB_SHA" \
+            --when "$(date -u +%FT%TZ)"
