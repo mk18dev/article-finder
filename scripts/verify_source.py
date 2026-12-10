@@ -18,7 +18,7 @@ import urllib.parse
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
@@ -267,7 +267,7 @@ def recency_ok(work: Work, category: str) -> bool | None:
     return True if work.year >= current_year - RECENCY_YEARS else None
 
 
-def evidence_item_ok(item: Any) -> bool:
+def evidence_item_ok(item: Any) -> TypeGuard[dict[str, Any]]:
     if not isinstance(item, dict) or item.get("reviewed") is not True:
         return False
     reviewer_id = str(item.get("reviewer_id") or "").strip()
@@ -601,17 +601,16 @@ def s6_gate(work: Work, entry: dict[str, Any]) -> bool | None:
             else bool(citation_isbn and citation_isbn in work_isbns)
         )
         citation_count_verified = (
-            citation_source == "openalex"
+            isinstance(citation_evidence, dict)
+            and citation_source == "openalex"
             and citation_identity_verified
+            and citation_count_valid
             and citation_evidence.get("citation_count") == citation_count
-            and isinstance(citation_evidence.get("citation_count"), int)
-            and not isinstance(citation_evidence.get("citation_count"), bool)
-            and citation_evidence.get("citation_count") >= 0
             and verified_record(citation_evidence, ("api.openalex.org",))
         )
         publisher_verified = item.get("publisher_verified") is True
         if source == "google books":
-            domains = ("books.google.com",)
+            domains: tuple[str, ...] = ("books.google.com",)
         elif source == "amazon":
             domains = ("amazon.com", "amazon.co.uk", "amazon.de", "amazon.fr",
                        "amazon.ca", "amazon.in", "amazon.co.jp", "amazon.com.au")
@@ -651,7 +650,7 @@ def derived_paper_tier_evidence_ok(item: dict[str, Any]) -> bool:
     evidence_tier = str(evidence.get("tier") or "").strip().upper()
     if source == "ESCI":
         expected_tier = "B"
-        domains = ("mjl.clarivate.com", "webofscience.com")
+        domains: tuple[str, ...] = ("mjl.clarivate.com", "webofscience.com")
     elif source in {"SJR", "JCR"} and quartile in {"Q1", "Q2", "Q3", "Q4"}:
         expected_tier = "A" if quartile in {"Q1", "Q2"} else "B"
         domains = (

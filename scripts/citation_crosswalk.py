@@ -11,6 +11,11 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+
+def _translation(table: dict[str, str]) -> dict[int, str | int | None]:
+    """Map character pairs to the table str.maketrans accepts."""
+    return {ord(key): value for key, value in table.items()}
+
 IEEE_RE = re.compile(r"\[(\d+(?:\s*[-–]\s*\d+)?(?:\s*[,،]\s*\d+(?:\s*[-–]\s*\d+)?)*)\]")
 APA_PAREN_RE = re.compile(r"\(([^()]{0,240}(?:13|14|19|20)\d{2}[a-z]?[^()]*)\)", re.UNICODE)
 APA_PAIR_RE = re.compile(
@@ -60,7 +65,7 @@ def _doi(value: Any) -> str:
 
 def _author_key(value: Any) -> str:
     text = unicodedata.normalize("NFKC", str(value or "")).strip()
-    text = text.translate(str.maketrans({"ي": "ی", "ى": "ی", "ك": "ک", "ـ": ""}))
+    text = text.translate(str.maketrans(_translation({"ي": "ی", "ى": "ی", "ك": "ک", "ـ": ""})))
     text = text.replace("\u200c", "").replace("\u200f", "").replace("\u200e", "")
     if not text:
         return ""

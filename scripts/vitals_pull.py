@@ -19,10 +19,7 @@ import json
 import sys
 from typing import Any
 
-try:  # imported as scripts.vitals_pull by the tests
-    from scripts import http_util
-except ImportError:  # run as `python scripts/vitals_pull.py`
-    import http_util
+from scripts import http_util
 
 BODY_FIELDS = ("content", "body", "message", "payload")
 
@@ -42,10 +39,10 @@ def _body_of(entry: Any) -> str | None:
 
 def extract(payload: Any) -> list[str]:
     """Return the candidate record strings from a collector response."""
+    entries: list[Any] = []
     if isinstance(payload, list):
         entries = payload
     elif isinstance(payload, dict):
-        entries = None
         for field in ("data", "requests", "items", "records"):
             value = payload.get(field)
             if isinstance(value, list):

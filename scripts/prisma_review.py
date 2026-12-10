@@ -481,9 +481,9 @@ def build_report(review: dict[str, Any]) -> str:
         "| Source type | Database/register | Platform | Exact query | Date | Retrieved | Limits | Status | Search URL |",
         "|---|---|---|---|---|---:|---|---|---|",
     ]
+    def safe(value: Any) -> str:
+        return str(value if value is not None else "").replace("|", "\\|").replace("\n", " ")
     for item in review["search_log"]:
-        def safe(value):
-            return str(value).replace("|", "\\|").replace("\n", " ")
         lines.append("| " + " | ".join(safe(item.get(key, "")) for key in
                      ("source_type", "database", "platform", "query", "date_run", "hits", "limits", "status", "search_url")) + " |")
     other_methods = review.get("other_methods_log") or []
@@ -504,8 +504,6 @@ def build_report(review: dict[str, Any]) -> str:
                       "|---|---|---|---|"])
         for duplicate in duplicate_records:
             conflicts = json.dumps(duplicate.get("metadata_conflicts", []), ensure_ascii=False, sort_keys=True)
-            def safe(value: Any) -> str:
-                return str(value or "").replace("|", "\\|").replace("\\n", " ")
             lines.append("| " + " | ".join((
                 safe(duplicate.get("record_id")),
                 safe(duplicate.get("duplicate_of")),
