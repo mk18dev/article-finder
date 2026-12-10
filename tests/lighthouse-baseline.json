@@ -1,5 +1,5 @@
 {
-  "_comment": "Measured on a local production build (Windows, Playwright Chromium 1255). These are regression floors, not targets: the SPA currently scores 66 desktop / 59 mobile for performance. Raise them when a change really improves the number.",
-  "desktop": { "performance": 0.66 },
-  "mobile": { "performance": 0.59 }
+  "_comment": "Measured by the lighthouse workflow on ubuntu-latest: mobile 0.94 and desktop 1.00 for 06577fd (FCP 1.05 s, TBT 127 ms, CLS 0.003 on mobile). The gate fails below the committed value minus 0.04, and one run on a shared runner can lose a few points, so each floor sits ten points under the number CI actually produced. Raise a floor only with a CI run that reproduces the new score.",
+  "desktop": { "performance": 0.94 },
+  "mobile": { "performance": 0.86 }
 }

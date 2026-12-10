@@ -42,7 +42,7 @@ export function Ring({
 
   return (
     <div className="relative inline-flex items-center justify-center" role="img" aria-label={label ?? `${fa(value)} از ${fa(max)}`}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden="true" focusable="false">
         <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} className="stroke-border" />
         <circle
           cx={size / 2}
@@ -57,7 +57,7 @@ export function Ring({
           strokeDashoffset={circumference * (1 - shown)}
         />
       </svg>
-      <span className="absolute inset-0 flex flex-col items-center justify-center text-center">
+      <span className="absolute inset-0 flex flex-col items-center justify-center text-center" aria-hidden="true">
         {children ?? (
           <span className="text-xl font-bold tabular-nums">
             {fa(Math.round(ratio * 100))}

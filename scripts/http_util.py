@@ -169,6 +169,10 @@ def validate_remote_url(url: str) -> str:
 class _PinnedHTTPSConnection(http.client.HTTPSConnection):
     """HTTPS connection that dials only previously validated public IPs."""
 
+    _tunnel_host: str | None
+    source_address: tuple[str, int] | None
+    _context: ssl.SSLContext
+
     def __init__(self, host: str, *, pinned_addresses: tuple[str, ...], **kwargs: Any) -> None:
         self._pinned_addresses = pinned_addresses
         super().__init__(host, **kwargs)
@@ -195,6 +199,8 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
 
 
 class _PinnedHTTPSHandler(urllib.request.HTTPSHandler):
+    _context: ssl.SSLContext
+
     def https_open(self, req: urllib.request.Request) -> Any:
         host = urllib.parse.urlsplit(req.full_url).hostname
         if not host:

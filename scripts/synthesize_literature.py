@@ -31,10 +31,11 @@ def _evidence_ok(value: Any) -> bool:
         port = parsed.port
     except ValueError:
         return False
+    host = parsed.hostname
     return (
         parsed.scheme.lower() == "https"
-        and bool(parsed.hostname)
-        and not any(char.isspace() for char in parsed.hostname)
+        and host is not None
+        and not any(char.isspace() for char in host)
         and parsed.username is None
         and parsed.password is None
         and port in (None, 443)

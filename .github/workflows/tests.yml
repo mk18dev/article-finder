@@ -120,6 +120,8 @@ jobs:
           "$GITLEAKS_BIN" git --log-opts="--all" . --redact --report-format sarif --report-path dist/security/gitleaks-history.sarif
       - name: Lint Python source and tests
         run: ruff check scripts api tests
+      - name: Type-check Python source
+        run: mypy
       - name: Scan Python source for security issues
         run: bandit -q -ll -r scripts api
       - name: Audit pinned quality-tool dependency tree
@@ -193,6 +195,13 @@ jobs:
         run: |
           mkdir -p dist/test-results
           python tests/browser_smoke.py 2>&1 | tee "dist/test-results/browser-smoke-${{ matrix.browser }}.log"
+      - name: Audit the accessibility tree a screen reader reads
+        if: matrix.browser == 'chromium'
+        env:
+          ARTICLE_FINDER_BASE_URL: http://127.0.0.1:8000
+        run: |
+          mkdir -p dist/test-results
+          python tests/accessibility_tree.py 2>&1 | tee dist/test-results/accessibility-tree.log
       - name: Upload browser smoke evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

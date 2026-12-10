@@ -770,6 +770,7 @@ def _json_bytes(value: Any) -> bytes:
 
 
 class handler(BaseHTTPRequestHandler):
+    _action: str | None = None
     server_version = "ArticleFinderAPI/1.1.0"
     sys_version = ""
 
