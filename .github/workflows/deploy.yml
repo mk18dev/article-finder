@@ -1,15 +1,20 @@
 name: deploy
 
 on:
+  # Only the slower workflow triggers the deploy; the gate below still requires
+  # both. Listening to both produced two runs per push, and with
+  # cancel-in-progress the second killed the first, which is how a green commit
+  # ended up with a cancelled deploy and a skipped one.
   workflow_run:
-    workflows: ["tests", "lighthouse"]
+    workflows: ["lighthouse"]
     types: [completed]
     branches: [main]
   workflow_dispatch:
 
 concurrency:
   group: deploy-production
-  cancel-in-progress: true
+  # Never cancel a production deploy that is already running.
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -20,17 +25,19 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ env.TARGET_SHA }}
           persist-credentials: false
 
       - name: Require both tests and lighthouse for this commit
         if: github.event_name != 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SHA: ${{ github.event.workflow_run.head_sha }}
+          SHA: ${{ env.TARGET_SHA }}
         run: |
           set -euo pipefail
           for attempt in $(seq 1 60); do
@@ -74,4 +81,4 @@ jobs:
             exit 1
           fi
           vercel whoami --token "$VERCEL_TOKEN"
-          vercel deploy --prod --yes --token "$VERCEL_TOKEN" --meta githubCommitSha="$GITHUB_SHA" --meta githubCommitRef=main --meta githubCommitOrg=mk18dev --meta githubCommitRepo=article-finder
+          vercel deploy --prod --yes --token "$VERCEL_TOKEN" --meta githubCommitSha="$TARGET_SHA" --meta githubCommitRef=main --meta githubCommitOrg=mk18dev --meta githubCommitRepo=article-finder

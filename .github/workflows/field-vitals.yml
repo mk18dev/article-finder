@@ -52,7 +52,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist/field
-          python tools/field_sample.py --url "$BASE_URL" --visits "$VISITS" | tee dist/field/probe.jsonl
+          python -m scripts.field_sample --url "$BASE_URL" --visits "$VISITS" | tee dist/field/probe.jsonl
           grep web_vitals dist/field/probe.jsonl > dist/field/visits.jsonl || true
           if [ ! -s dist/field/visits.jsonl ]; then
             echo "::error::The probe produced no metrics; the summary would be empty."
