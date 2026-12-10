@@ -4,6 +4,8 @@ import io
 from unittest.mock import Mock
 import socket
 import sys
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -259,10 +261,28 @@ class HttpSecurityTests(unittest.TestCase):
         self.assertNotIn("#page", value)
 
     def test_dns_resolution_has_a_hard_timeout(self):
-        with patch.object(hu, "DNS_TIMEOUT", 0.01), \
-             patch.object(hu.socket, "getaddrinfo", side_effect=lambda *args, **kwargs: __import__("time").sleep(0.08)):
-            with self.assertRaisesRegex(ValueError, "DNS resolution timed out"):
-                hu._resolve_public_addresses("slow.example")
+        # The resolver blocks on an event, not on a sleep, so the timeout branch
+        # is decided by the test's own release instead of by thread scheduling.
+        stuck = threading.Event()
+
+        def never_answers(*args, **kwargs):
+            stuck.wait(10)
+            return []
+
+        with patch.object(hu, "DNS_TIMEOUT", 0.05), \
+             patch.object(hu.socket, "getaddrinfo", side_effect=never_answers):
+            try:
+                with self.assertRaisesRegex(ValueError, "DNS resolution timed out"):
+                    hu._resolve_public_addresses("slow.example")
+            finally:
+                stuck.set()
+        # The stuck worker keeps its slot while it runs and gives it back after.
+        for _ in range(100):
+            if hu._DNS_SLOTS.acquire(blocking=False):
+                hu._DNS_SLOTS.release()
+                return
+            time.sleep(0.02)
+        self.fail("the resolver slot was never released")
 
     def test_redacts_url_userinfo_and_vendor_specific_token_parameters(self):
         value = hu.redact_url(
