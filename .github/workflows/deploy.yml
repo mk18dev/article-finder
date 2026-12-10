@@ -36,15 +36,9 @@ jobs:
           for attempt in $(seq 1 60); do
             pending=0
             for workflow in tests lighthouse; do
-              state=$(curl -fsS \
-                -H "Authorization: Bearer $GH_TOKEN" \
-                -H "Accept: application/vnd.github+json" \
-                "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow.yml/runs?head_sha=$SHA&per_page=20" \
-                | python3 -c 'import json,sys
-sha = sys.argv[1]
-runs = [r for r in json.load(sys.stdin)["workflow_runs"] if r["head_sha"] == sha]
-done = [r for r in runs if r["status"] == "completed"]
-print(done[0]["conclusion"] if done else "pending")' "$SHA")
+              state=$(gh api \
+                "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow.yml/runs?head_sha=$SHA&per_page=20" \
+                --jq '[.workflow_runs[] | select(.head_sha == env.SHA) | select(.status == "completed")] | (.[0].conclusion // "pending")')
               case "$state" in
                 success) echo "$workflow: success" ;;
                 pending) pending=1; echo "$workflow: still running" ;;
