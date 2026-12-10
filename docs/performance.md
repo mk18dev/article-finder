@@ -60,10 +60,11 @@ run. Mobile run 1 is the only run that reported SEO 92; the other two reported
 100 with the same route-level metadata, so it is a sampling artefact until it
 reproduces.
 
-The field drain is deployed but **not connected**: a `report_vitals` POST to
-production answers `{"ok": true, "recorded": 1, "drained": false}` because
-`ARTICLE_FINDER_VITALS_SINK` is not set in the Vercel project. Lab data is all
-that exists today.
+The field drain is now connected. `ARTICLE_FINDER_VITALS_SINK` is set on the
+Vercel project, `GET /api` reports `"vitals_drain": true`, and the first
+snapshot of real p75 numbers is in `docs/field-vitals.md` (6 visits, LCP
+p75 4.85 s, CLS 0). The pipeline is real; the numbers still come from
+sequential headless visits, not from organic traffic.
 
 ## What is gated and what is not
 
@@ -72,11 +73,13 @@ that exists today.
 - accessibility ≥ 0.95, best-practices ≥ 0.90, SEO ≥ 0.90
 - FCP ≤ 2500 ms, CLS ≤ 0.1
 - performance no lower than the committed baseline minus 0.04
-  (`tests/lighthouse-baseline.json`, still 66 desktop / 59 mobile)
+  (`tests/lighthouse-baseline.json`: desktop 0.94, mobile 0.90)
 
-The performance floor is deliberately not raised in the same commit that
-produced the number: it is raised once the CI runner reproduces it, so the gate
-never depends on this machine being fast.
+The floors are set from CI runs, not from this machine. The workflow measured
+desktop 1.00 and mobile 0.95 for `ef4a5cd` (FCP 1 053 ms, LCP 2 959 ms, TBT
+61 ms, CLS 0.001), and 0.94 for `06577fd` before it. Each floor sits ten points
+under what the runner produced, because a shared runner can lose a few points
+between identical runs.
 
 ## What is still wrong
 
