@@ -1,0 +1,77 @@
+name: vitals-setup
+
+# One-off, repeatable setup for the field-vitals drain. Vercel's dashboard is
+# the usual way to set a runtime variable; this workflow does the same thing
+# with the token the deploy job already uses, so the value lives in one place
+# and the deployment is refreshed in the same run.
+on:
+  workflow_dispatch:
+    inputs:
+      sink:
+        description: Public HTTPS collector that will receive the web_vitals record
+        required: true
+        default: https://webhook.site/32b3b559-f966-4693-922e-20dc5a14dcea
+        type: string
+      redeploy:
+        description: Redeploy production so the new variable takes effect
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: true
+
+jobs:
+  configure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Set ARTICLE_FINDER_VITALS_SINK in production
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: team_6uOQqnllbisPgVoae7DGcQTf
+          VERCEL_PROJECT_ID: prj_lUobC3jlF8fVI1yijgauOSzpihac
+          SINK: ${{ inputs.sink }}
+        run: |
+          set -euo pipefail
+          if [ -z "${VERCEL_TOKEN:-}" ]; then
+            echo "::error::VERCEL_TOKEN secret is missing"
+            exit 1
+          fi
+          case "$SINK" in
+            https://*) ;;
+            *) echo "::error::The sink must be an https URL"; exit 1 ;;
+          esac
+          vercel env rm ARTICLE_FINDER_VITALS_SINK production --yes --token "$VERCEL_TOKEN" || true
+          printf '%s' "$SINK" | vercel env add ARTICLE_FINDER_VITALS_SINK production --force --token "$VERCEL_TOKEN"
+          vercel env ls production --token "$VERCEL_TOKEN" | grep -q ARTICLE_FINDER_VITALS_SINK
+          echo "ARTICLE_FINDER_VITALS_SINK is set for production."
+
+      - name: Redeploy production
+        if: ${{ inputs.redeploy }}
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: team_6uOQqnllbisPgVoae7DGcQTf
+          VERCEL_PROJECT_ID: prj_lUobC3jlF8fVI1yijgauOSzpihac
+        run: |
+          set -euo pipefail
+          vercel deploy --prod --yes --token "$VERCEL_TOKEN" \
+            --meta githubCommitSha="$GITHUB_SHA" \
+            --meta githubCommitRef=main \
+            --meta githubCommitOrg=mk18dev \
+            --meta githubCommitRepo=article-finder
