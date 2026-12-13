@@ -146,6 +146,27 @@ export function discoverSources(
   return request({ action: "discover_sources", language: "fa", ...input }, key, signal);
 }
 
+/**
+ * `judgements` is the one record family whose URL is named `evidence_url` on
+ * the wire (`references/evidence-records.md:51-53`, `scripts/verify_source.py`
+ * line 384). Every other record, including `reading_evidence`, keeps `url`.
+ * Posting the editor's `url` here left S1, S2, S10 and the book/thesis S5
+ * judgement unknown however complete the evidence was.
+ */
+function wireJudgements(
+  judgements: SourceDraft["judgements"] | undefined,
+): Record<string, Record<string, unknown>> | undefined {
+  if (!judgements) return undefined;
+  return Object.fromEntries(
+    Object.entries(judgements)
+      .filter(([, record]) => Boolean(record))
+      .map(([step, record]) => {
+        const { url, ...rest } = record as Record<string, unknown>;
+        return [step, url === undefined ? rest : { ...rest, evidence_url: url }];
+      }),
+  );
+}
+
 /** The evidence payload the verifier understands; the server revalidates every field. */
 export function sourcePayload(draft: SourceDraft): Record<string, unknown> {
   const {
@@ -157,9 +178,10 @@ export function sourcePayload(draft: SourceDraft): Record<string, unknown> {
     publisher: _publisher,
     venue: _venue,
     url: _url,
+    judgements,
     ...rest
   } = draft;
-  return rest;
+  return { ...rest, judgements: wireJudgements(judgements) };
 }
 
 export function verifySources(
