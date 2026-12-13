@@ -9,12 +9,16 @@ import type {
 } from "@/lib/types";
 
 const API_URL = "/api";
+const REQUEST_TIMEOUT_MS = 120_000;
+const HEALTH_TIMEOUT_MS = 20_000;
+
+type ErrorCode = "auth" | "misconfigured" | "network" | "server" | "validation" | "busy" | "rate";
 
 export class ArticleFinderError extends Error {
   status: number;
-  code: "auth" | "misconfigured" | "network" | "server" | "validation";
+  code: ErrorCode;
 
-  constructor(message: string, status: number, code: ArticleFinderError["code"]) {
+  constructor(message: string, status: number, code: ErrorCode) {
     super(message);
     this.name = "ArticleFinderError";
     this.status = status;
@@ -22,15 +26,51 @@ export class ArticleFinderError extends Error {
   }
 }
 
-function codeFor(status: number): ArticleFinderError["code"] {
+function codeFor(status: number, code?: string): ErrorCode {
+  if (code === "auth" || code === "misconfigured" || code === "busy" || code === "rate") return code;
+  if (code === "server" || code === "validation" || code === "network") return code;
   if (status === 401) return "auth";
-  if (status === 503) return "misconfigured";
+  if (status === 429) return "rate";
+  if (status === 503) return "busy";
   if (status === 0) return "network";
   if (status >= 400 && status < 500) return "validation";
   return "server";
 }
 
+interface GuardedSignal {
+  signal: AbortSignal;
+  finish: () => void;
+  timedOut: () => boolean;
+}
+
+/**
+ * One abort controller per request: a caller's controller can still cancel
+ * eagerly, while the timer makes sure `busy` never stays true forever.
+ */
+function guardedSignal(signal?: AbortSignal, timeout = REQUEST_TIMEOUT_MS): GuardedSignal {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort(new DOMException("The request timed out.", "TimeoutError"));
+  }, timeout);
+  const forward = () => controller.abort(signal?.reason);
+  if (signal) {
+    if (signal.aborted) controller.abort(signal.reason);
+    else signal.addEventListener("abort", forward, { once: true });
+  }
+  return {
+    signal: controller.signal,
+    finish: () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", forward);
+    },
+    timedOut: () => timedOut,
+  };
+}
+
 async function request<T>(body: Record<string, unknown>, key: string, signal?: AbortSignal): Promise<T> {
+  const guard = guardedSignal(signal);
   let response: Response;
   try {
     response = await fetch(API_URL, {
@@ -42,11 +82,16 @@ async function request<T>(body: Record<string, unknown>, key: string, signal?: A
       credentials: "same-origin",
       cache: "no-store",
       body: JSON.stringify(body),
-      signal,
+      signal: guard.signal,
     });
   } catch (error) {
+    if (guard.timedOut()) {
+      throw new ArticleFinderError("پاسخ سرور دیر کرد. اتصال را بررسی کن و دوباره تلاش کن.", 0, "network");
+    }
     if ((error as Error).name === "AbortError") throw error;
     throw new ArticleFinderError("ارتباط با سرور برقرار نشد. اتصال شبکه را بررسی کن و دوباره تلاش کن.", 0, "network");
+  } finally {
+    guard.finish();
   }
 
   let payload: unknown = null;
@@ -57,17 +102,22 @@ async function request<T>(body: Record<string, unknown>, key: string, signal?: A
   }
 
   if (!response.ok) {
+    const apiError = payload as ApiError | null;
+    const code = codeFor(response.status, apiError?.code);
     const message =
-      (payload as ApiError | null)?.error ||
-      (response.status === 401
-        ? "کلید دسترسی معتبر نیست."
-        : "سرور درخواست را کامل نکرد.");
-    throw new ArticleFinderError(message, response.status, codeFor(response.status));
+      apiError?.error ||
+      (code === "busy" || code === "rate"
+        ? "سرور این لحظه شلوغ است؛ چند ثانیه بعد دوباره تلاش کن."
+        : code === "auth"
+          ? "کلید دسترسی معتبر نیست."
+          : "سرور درخواست را کامل نکرد.");
+    throw new ArticleFinderError(message, response.status, code);
   }
   return payload as T;
 }
 
 export async function getHealth(): Promise<HealthResponse> {
+  const guard = guardedSignal(undefined, HEALTH_TIMEOUT_MS);
   let response: Response;
   try {
     response = await fetch(API_URL, {
@@ -75,9 +125,12 @@ export async function getHealth(): Promise<HealthResponse> {
       headers: { Accept: "application/json" },
       credentials: "same-origin",
       cache: "no-store",
+      signal: guard.signal,
     });
   } catch {
     throw new ArticleFinderError("سرور در دسترس نیست.", 0, "network");
+  } finally {
+    guard.finish();
   }
   if (!response.ok) {
     throw new ArticleFinderError("سلامت سرویس خوانده نشد.", response.status, codeFor(response.status));

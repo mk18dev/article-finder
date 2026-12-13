@@ -11,7 +11,7 @@ import { Stepper } from "@/components/ui/stepper";
 import { useToast } from "@/components/ui/toast";
 import { GateEditor } from "@/components/GateEditor";
 import { Counter, MiniGates, Ring, SectionTitle, StatusIcon, StatusPill } from "@/components/ui-bits";
-import { GATES } from "@/lib/gates";
+import { GATE_COUNT, gateSummary, GATES } from "@/lib/gates";
 import { useWorkspace } from "@/lib/workspace";
 import type { Category, StepKey } from "@/lib/types";
 import { cn, fa } from "@/lib/utils";
@@ -24,14 +24,36 @@ import {
   FileSearch,
   Layers,
   Loader2,
+  Plus,
   RotateCcw,
   Search,
   ShieldCheck,
+  X,
 } from "@/components/icons";
 
-// One source of truth: the ring and the "x of y" text follow the gate list,
-// so adding a twelfth gate cannot leave a hard-coded 11 behind.
-const TOTAL_GATES = GATES.length;
+// One source of truth: the ring and the "x of y" text follow the eleven review
+// gates. The verifier's S0 integrity precondition is shown separately.
+const TOTAL_GATES = GATE_COUNT;
+
+const OUTCOME_DOT: Record<string, string> = {
+  open: "bg-muted-foreground/40",
+  approved: "bg-success",
+  pending: "bg-warning",
+  rejected: "bg-destructive",
+};
+
+const OUTCOME_LABEL: Record<string, string> = {
+  open: "بدون حکم",
+  approved: "دارای منبع تأییدشده",
+  pending: "در انتظار شاهد",
+  rejected: "ردشده",
+};
+
+function integrityLabel(value: boolean | null | "unknown"): string {
+  if (value === true) return "بدون نشانه‌ی پس‌گیری";
+  if (value === false) return "پس‌گیری‌شده";
+  return "نامشخص؛ حکم در انتظار می‌ماند";
+}
 
 const CATEGORIES: { value: Category; label: string; hint: string }[] = [
   { value: "concept", label: "مفهوم", hint: "مفهوم یا تعریف پایه" },
@@ -59,7 +81,23 @@ const LEAD_KEYWORDS = [
 ];
 
 export function Workspace() {
-  const { state } = useWorkspace();
+  const { state, activeId } = useWorkspace();
+  const stepRef = React.useRef<HTMLDivElement>(null);
+  const view = `${activeId}:${state.step}`;
+  const lastView = React.useRef(view);
+
+  // A finished request used to leave the reader at the old scroll offset, so
+  // the result screen opened halfway down with its heading under the header.
+  // Mounting the route does not scroll; changing paper or step does.
+  React.useEffect(() => {
+    if (lastView.current === view) return;
+    lastView.current = view;
+    const node = stepRef.current;
+    if (!node || typeof node.scrollIntoView !== "function") return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+    node.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  }, [view]);
+
   const steps = [
     { label: "طرح پژوهش", description: "کلیدواژه، دسته، حوزه" },
     { label: "کشف منبع", description: "جست‌وجوی Crossref" },
@@ -68,24 +106,90 @@ export function Workspace() {
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
         <p className="text-xs font-medium text-brand">کارگاه</p>
         <h1 className="mt-1 text-2xl">کارگاه منابع</h1>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
           چهار گام تا حکم: طرح جست‌وجو، کشف نامزد، ثبت شاهد هر دروازه و گرفتن خروجی. هر گام فقط با
-          شاهدِ ثبت‌شده جلو می‌رود.
+          شاهدِ ثبت‌شده جلو می‌رود. چند پژوهش را هم‌زمان باز بگذار؛ هر کدام جست‌وجو، دروازه و حکم
+          خودش را دارد و نتیجه‌ی یکی، دیگری را عوض نمی‌کند.
         </p>
       </div>
+      <SessionStrip />
       <div className="rounded-surface border-line border-border bg-card p-4">
         <Stepper steps={steps} current={state.step} />
       </div>
-      <div key={state.step} className="page-enter">
+      <div key={state.step} ref={stepRef} className="page-enter scroll-mt-24">
         {state.step === 0 && <ResearchStep />}
         {state.step === 1 && <DiscoveryStep />}
         {state.step === 2 && <GatesStep />}
         {state.step === 3 && <ResultsStep />}
       </div>
+    </div>
+  );
+}
+
+function SessionStrip() {
+  const { sessions, activeId, selectSession, openSession, closeSession } = useWorkspace();
+  return (
+    <div
+      className="flex items-center gap-2 overflow-x-auto rounded-surface border border-border bg-card/60 p-2"
+      aria-label="پژوهش‌های باز"
+      role="group"
+    >
+      <span className="shrink-0 ps-1 text-xs text-muted-foreground">پژوهش‌ها</span>
+      {sessions.map((session) => {
+        const active = session.id === activeId;
+        return (
+          <div
+            key={session.id}
+            className={cn(
+              "flex shrink-0 items-center rounded-control border transition-colors",
+              active ? "border-brand bg-brand/10" : "border-border bg-card",
+            )}
+          >
+            <button
+              type="button"
+              onClick={() => selectSession(session.id)}
+              aria-pressed={active}
+              data-testid="session-tab"
+              className="flex min-h-11 max-w-56 items-center gap-2 rounded-s-control px-3 text-xs"
+            >
+              {session.busy !== "idle" ? (
+                <Loader2 className="size-3.5 shrink-0 animate-spin text-brand" aria-hidden="true" />
+              ) : (
+                <>
+                  <span className={cn("size-2 shrink-0 rounded-full", OUTCOME_DOT[session.outcome])} aria-hidden="true" />
+                  <span className="sr-only">{OUTCOME_LABEL[session.outcome]}؛ </span>
+                </>
+              )}
+              <span className="truncate font-medium">{session.title}</span>
+              {session.busy !== "idle" && <span className="sr-only">در حال اجرا</span>}
+            </button>
+            {sessions.length > 1 && (
+              <button
+                type="button"
+                onClick={() => closeSession(session.id)}
+                aria-label={`بستن ${session.title}`}
+                data-testid="session-close"
+                className="me-1 flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <X className="size-3.5" />
+              </button>
+            )}
+          </div>
+        );
+      })}
+      <button
+        type="button"
+        onClick={openSession}
+        data-testid="session-new"
+        className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-control border border-dashed border-border px-3 text-xs font-medium text-brand transition-colors hover:bg-accent"
+      >
+        <Plus className="size-3.5" />
+        پژوهش تازه
+      </button>
     </div>
   );
 }
@@ -390,7 +494,7 @@ function GatesStep() {
               (entry) => String((entry.article as { doi?: string }).doi ?? "").toLowerCase() === item.doi.toLowerCase(),
             );
             const itemSteps = (itemResult?.steps ?? {}) as Record<string, boolean | null>;
-            const done = Object.values(itemSteps).filter((value) => value === true).length;
+            const done = gateSummary(itemSteps).verified;
             return (
               <button
                 key={item.id}
@@ -440,15 +544,17 @@ function GatesStep() {
                   </div>
                   {result && (
                     <div className="flex flex-wrap items-center gap-3 rounded-field border border-border bg-secondary/40 p-3">
-                      <Ring value={result.verified_steps} max={result.total_steps || TOTAL_GATES} size={56} stroke={6} tone={result.verdict === "approved" ? "success" : "brand"}>
-                        <span className="text-xs font-bold tabular-nums">{fa(result.verified_steps)}/{fa(result.total_steps || TOTAL_GATES)}</span>
+                      <Ring value={gateSummary(result.steps).verified} max={TOTAL_GATES} size={56} stroke={6} tone={result.verdict === "approved" ? "success" : "brand"}>
+                        <span className="text-xs font-bold tabular-nums">{fa(gateSummary(result.steps).verified)}/{fa(TOTAL_GATES)}</span>
                       </Ring>
                       <div className="min-w-0 flex-1 text-xs text-muted-foreground">
                         <p>
                           رتبه‌ی محاسبه‌شده: <b className="text-foreground">{result.article.tier ? String(result.article.tier) : "—"}</b>
                           {String(result.article.tier_reason ?? "") && ` — ${String(result.article.tier_reason)}`}
                         </p>
-                        <p>یکپارچگی: {String(result.article.integrity_status ?? "نامشخص")}</p>
+                        <p>
+                          یکپارچگی (پیش‌شرط S0): <b className="text-foreground">{integrityLabel(gateSummary(result.steps).integrity)}</b>
+                        </p>
                       </div>
                     </div>
                   )}
@@ -513,8 +619,8 @@ function GatesStep() {
                 <Button variant="ghost" onClick={() => setStep(1)} className="min-h-11">
                   بازگشت به نامزدها
                 </Button>
-                <Button data-testid="verify-summary" variant="brand" onClick={() => void runVerify()} disabled={busy === "verify" || !reviewers.trim()} className="min-h-11">
-                  {busy === "verify" ? <Loader2 className="size-4 animate-spin" /> : <ArrowLeft className="size-4" />}
+                <Button data-testid="verify-summary" variant="brand" onClick={() => setStep(3)} disabled={busy === "verify"} className="min-h-11">
+                  <ArrowLeft className="size-4" />
                   دیدن نتیجه
                 </Button>
               </div>
@@ -639,13 +745,13 @@ function ResultsStep() {
                     <p className="mt-1 font-medium">{article.tier ? `${article.tier} — ${article.tier_reason ?? ""}` : "محاسبه نشد"}</p>
                   </div>
                   <div className="rounded-field border border-border p-3">
-                    <p className="text-muted-foreground">اینتگریتی</p>
-                    <p className="mt-1 font-medium">{article.integrity_status ?? "نامشخص"}</p>
+                    <p className="text-muted-foreground">یکپارچگی (S0)</p>
+                    <p className="mt-1 font-medium">{integrityLabel(gateSummary(item.steps).integrity)}</p>
                   </div>
                   <div className="rounded-field border border-border p-3">
                     <p className="text-muted-foreground">دروازه‌های سبز</p>
                     <p className="mt-1 font-medium tabular-nums">
-                      {fa(item.verified_steps)} از {fa(item.total_steps)}
+                      {fa(gateSummary(item.steps).verified)} از {fa(TOTAL_GATES)}
                     </p>
                   </div>
                 </div>

@@ -11,9 +11,17 @@ describe("workspace source", () => {
   const source = read("../components/Workspace.tsx");
 
   it("does not hard-code the gate count", () => {
-    expect(source).toContain("const TOTAL_GATES = GATES.length");
+    expect(source).toContain("const TOTAL_GATES = GATE_COUNT");
     expect(source).not.toMatch(/max=\{11\}/);
     expect(source).not.toMatch(/\|\|\s*11\b/);
+  });
+
+  it("counts the eleven review gates, not the verifier's S0 precondition", () => {
+    // The engine returns twelve keys (S0 + S1..S11); the UI must not show
+    // "x of 12" against a checklist that only has eleven rows.
+    expect(source).not.toContain("verified_steps");
+    expect(source).not.toContain("total_steps");
+    expect(source).toContain("gateSummary(");
   });
 
   it("gives each verification button its own test id", () => {

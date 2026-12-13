@@ -1,4 +1,4 @@
-import type { StepKey } from "@/lib/types";
+import type { GateStatus, StepKey } from "@/lib/types";
 
 export interface Gate {
   key: StepKey;
@@ -117,3 +117,26 @@ export const GATE_BY_KEY: Record<StepKey, Gate> = Object.fromEntries(
 ) as Record<StepKey, Gate>;
 
 export const STEP_KEYS = GATES.map((gate) => gate.key);
+
+/**
+ * The verifier also returns S0, the integrity precondition. It is not one of
+ * the eleven review gates, so it is reported beside them instead of inflating
+ * the denominator a researcher is asked to fill.
+ */
+export const GATE_COUNT = STEP_KEYS.length;
+
+export function gateSummary(steps: object): {
+  verified: number;
+  total: number;
+  pending: number;
+  integrity: GateStatus | "unknown";
+} {
+  const map = steps as Record<string, GateStatus | undefined>;
+  const values = STEP_KEYS.map((key) => map[key]);
+  return {
+    verified: values.filter((value) => value === true).length,
+    total: STEP_KEYS.length,
+    pending: values.filter((value) => value !== true).length,
+    integrity: map.S0 ?? "unknown",
+  };
+}

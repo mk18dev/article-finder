@@ -9,6 +9,7 @@ hostname. Redirect destinations are resolved and pinned independently.
 """
 from __future__ import annotations
 
+import contextlib
 import http.client
 import ipaddress
 import json
@@ -20,6 +21,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any, cast
 
@@ -29,11 +31,51 @@ RETRIES = 3
 MAX_BYTES = 80 * 1024 * 1024
 CHUNK = 1 << 16
 DNS_TIMEOUT = 5
-_DNS_SLOTS = threading.BoundedSemaphore(2)
+_DNS_SLOTS = threading.BoundedSemaphore(4)
+DNS_WAIT = 10.0
+# Crossref answers a burst of parallel queries with 429 even from one polite
+# client. Keep a small per-host ceiling so a single process does not trip that
+# limit while several papers are searched at once.
+HOST_LIMITS = {"api.crossref.org": 2, "api.openalex.org": 2}
+HOST_WAIT = 15.0
+_HOST_SLOTS: dict[str, threading.BoundedSemaphore] = {}
+_HOST_SLOTS_LOCK = threading.Lock()
 # ORCHIDv2 identifiers are not globally reachable even though some Python
 # ipaddress versions classify them as global and non-reserved.
 _NON_GLOBAL_SPECIAL_NETWORKS = (ipaddress.ip_network("2001:20::/28"),)
 _UA = f"article-finder/1.1 (mailto:{MAILTO})" if MAILTO else "article-finder/1.1"
+
+
+@contextlib.contextmanager
+def _host_slot(host: str) -> Iterator[None]:
+    """Bound concurrent requests per remote host, not per caller."""
+    host = host.lower()
+    limit = HOST_LIMITS.get(host)
+    if not limit:
+        yield
+        return
+    with _HOST_SLOTS_LOCK:
+        slot = _HOST_SLOTS.setdefault(host, threading.BoundedSemaphore(limit))
+    if not slot.acquire(timeout=min(HOST_WAIT, float(TIMEOUT) * 2)):
+        raise TimeoutError(f"{host} is busy")
+    try:
+        yield
+    finally:
+        slot.release()
+
+
+def retry_delay(exc: urllib.error.HTTPError, attempt: int) -> float:
+    """Honor Retry-After when the upstream sends it; otherwise back off."""
+    raw = ""
+    try:
+        raw = (exc.headers or {}).get("Retry-After", "")
+    except (AttributeError, TypeError):
+        raw = ""
+    try:
+        delay = float(raw)
+    except (TypeError, ValueError):
+        delay = 2 ** attempt
+    return max(0.2, min(3.0, delay))
 
 
 def redact_url(url: str) -> str:
@@ -74,7 +116,7 @@ def redact_url(url: str) -> str:
 
 def _getaddrinfo_bounded(host: str) -> list[tuple[Any, ...]]:
     """Resolve DNS with a hard wait bound and a bounded daemon-worker pool."""
-    if not _DNS_SLOTS.acquire(blocking=False):
+    if not _DNS_SLOTS.acquire(timeout=DNS_WAIT):
         raise TimeoutError("DNS resolver capacity is exhausted")
     result: dict[str, Any] = {}
     completed = threading.Event()
@@ -235,15 +277,19 @@ def _request(url: str, headers: dict[str, str] | None = None) -> urllib.request.
 
 
 def _open(url: str, headers: dict[str, str] | None = None) -> Any:
-    checked = validate_remote_url(url)
-    # Do not inherit proxy environment variables: the proxy would own DNS
-    # resolution and could bypass the destination-IP checks above.
-    opener = urllib.request.build_opener(
-        urllib.request.ProxyHandler({}),
-        _SafeRedirectHandler(),
-        _PinnedHTTPSHandler(context=ssl.create_default_context()),
-    )
-    response = opener.open(_request(checked, headers), timeout=TIMEOUT)
+    # Bound the host before DNS validation: a burst must not exhaust the
+    # resolver pool, and the slot key is not used for any security decision.
+    host = urllib.parse.urlsplit(url).hostname or ""
+    with _host_slot(host):
+        checked = validate_remote_url(url)
+        # Do not inherit proxy environment variables: the proxy would own DNS
+        # resolution and could bypass the destination-IP checks above.
+        opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler({}),
+            _SafeRedirectHandler(),
+            _PinnedHTTPSHandler(context=ssl.create_default_context()),
+        )
+        response = opener.open(_request(checked, headers), timeout=TIMEOUT)
     validate_remote_url(response.geturl())
     return response
 
@@ -263,7 +309,8 @@ def _retryable_network_error(exc: BaseException) -> bool:
 
 def fetch_response(url: str, headers: dict[str, str] | None = None) -> FetchResponse:
     """Fetch a bounded response and retain its final URL and untrusted content type."""
-    for attempt in range(RETRIES):
+    attempt = 0
+    while True:
         try:
             with _open(url, headers) as response:
                 body = _read_capped(response)
@@ -273,15 +320,18 @@ def fetch_response(url: str, headers: dict[str, str] | None = None) -> FetchResp
                     content_type=str(response.headers.get("Content-Type", "")),
                 )
         except urllib.error.HTTPError as exc:
-            if exc.code in (429, 503) and attempt + 1 < RETRIES:
-                time.sleep(2 ** attempt)
+            rate_limited = exc.code in (429, 503)
+            limit = max(RETRIES, 3) if exc.code == 429 else RETRIES
+            if rate_limited and attempt + 1 < limit:
+                time.sleep(retry_delay(exc, attempt))
+                attempt += 1
                 continue
             raise
         except (urllib.error.URLError, TimeoutError, socket.timeout, ConnectionError) as exc:
             if not _retryable_network_error(exc) or attempt + 1 >= RETRIES:
                 raise
             time.sleep(2 ** attempt)
-    raise RuntimeError(f"unreachable: {url}")
+            attempt += 1
 
 
 def fetch_json(url: str, headers: dict[str, str] | None = None) -> Any:

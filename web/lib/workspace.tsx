@@ -35,6 +35,22 @@ type Diagnosis = {
   error: string | null;
 };
 
+type Busy = Diagnosis["busy"];
+
+/** One paper being worked on. Every field below is private to that paper. */
+interface Session {
+  id: string;
+  state: Diagnosis;
+}
+
+export interface SessionSummary {
+  id: string;
+  title: string;
+  step: number;
+  busy: Busy;
+  outcome: "open" | "approved" | "pending" | "rejected";
+}
+
 export interface FormState {
   lead: string;
   topic: string;
@@ -112,14 +128,67 @@ function draftFromCandidate(candidate: Candidate, form: FormState): SourceDraft 
   };
 }
 
+const INITIAL: Diagnosis = {
+  step: 0,
+  form: DEFAULT_FORM,
+  candidates: [],
+  selected: [],
+  drafts: [],
+  activeId: null,
+  discovery: null,
+  verification: null,
+  draftResult: null,
+  draftText: "",
+  reviewers: "",
+  busy: "idle",
+  error: null,
+};
+
+function freshSession(): Session {
+  return {
+    id: createId(),
+    state: { ...INITIAL, form: { ...DEFAULT_FORM } },
+  };
+}
+
+function titleFor(session: Session): string {
+  const topic = session.state.form.topic.trim();
+  if (!topic) return "پژوهش تازه";
+  return topic.length > 48 ? `${topic.slice(0, 47)}…` : topic;
+}
+
+function outcomeFor(session: Session): SessionSummary["outcome"] {
+  const verification = session.state.verification;
+  if (!verification) return "open";
+  if (verification.summary.approved > 0) return "approved";
+  if (verification.summary.rejected > 0 && verification.summary.pending === 0) return "rejected";
+  return "pending";
+}
+
+function messageFor(error: unknown): string {
+  if (error instanceof ArticleFinderError) return error.message;
+  if (error instanceof Error && error.name === "AbortError") return "درخواست لغو شد.";
+  return "خطای پیش‌بینی‌نشده رخ داد.";
+}
+
+interface Board {
+  sessions: Session[];
+  activeId: string;
+}
+
 interface WorkspaceContextValue {
   state: Diagnosis;
+  sessions: SessionSummary[];
+  activeId: string;
   health: HealthResponse | null;
   healthError: string | null;
   apiKey: string;
   setApiKey: (value: string) => void;
   keyDialogOpen: boolean;
   setKeyDialogOpen: (open: boolean) => void;
+  openSession: () => void;
+  selectSession: (id: string) => void;
+  closeSession: (id: string) => void;
   setStep: (step: number) => void;
   setForm: (patch: Partial<FormState>) => void;
   runDiscovery: () => Promise<void>;
@@ -138,36 +207,39 @@ interface WorkspaceContextValue {
 
 const WorkspaceContext = React.createContext<WorkspaceContextValue | null>(null);
 
-const INITIAL: Diagnosis = {
-  step: 0,
-  form: DEFAULT_FORM,
-  candidates: [],
-  selected: [],
-  drafts: [],
-  activeId: null,
-  discovery: null,
-  verification: null,
-  draftResult: null,
-  draftText: "",
-  reviewers: "",
-  busy: "idle",
-  error: null,
-};
-
-function messageFor(error: unknown): string {
-  if (error instanceof ArticleFinderError) return error.message;
-  if (error instanceof Error && error.name === "AbortError") return "درخواست لغو شد.";
-  return "خطای پیش‌بینی‌نشده رخ داد.";
-}
-
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const { toast } = useToast();
-  const [state, setState] = React.useState<Diagnosis>(INITIAL);
+  const first = React.useMemo(freshSession, []);
+  const [board, setBoard] = React.useState<Board>({ sessions: [first], activeId: first.id });
+  const boardRef = React.useRef<Board>(board);
   const [health, setHealth] = React.useState<HealthResponse | null>(null);
   const [healthError, setHealthError] = React.useState<string | null>(null);
   const [apiKey, setApiKeyState] = React.useState(readKey);
   const [keyDialogOpen, setKeyDialogOpen] = React.useState(false);
-  const controller = React.useRef<AbortController | null>(null);
+  // One in-flight request per session. A second action on the same paper
+  // cancels only that paper; other papers keep running to completion.
+  const slots = React.useRef(new Map<string, { controller: AbortController; seq: number }>());
+
+  const commit = React.useCallback((updater: (prev: Board) => Board) => {
+    const next = updater(boardRef.current);
+    boardRef.current = next;
+    setBoard(next);
+  }, []);
+
+  const patchSession = React.useCallback(
+    (id: string, updater: (prev: Diagnosis) => Diagnosis) => {
+      commit((prev) => ({
+        ...prev,
+        sessions: prev.sessions.map((session) =>
+          session.id === id ? { ...session, state: updater(session.state) } : session,
+        ),
+      }));
+    },
+    [commit],
+  );
+
+  const activeSession = board.sessions.find((session) => session.id === board.activeId) ?? board.sessions[0] ?? first;
+  const activeState = activeSession.state;
 
   const setApiKey = React.useCallback((value: string) => {
     setApiKeyState(value);
@@ -192,43 +264,111 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     void refreshHealth();
   }, [refreshHealth]);
 
-  const setStep = React.useCallback((step: number) => {
-    setState((prev) => ({ ...prev, step: Math.max(0, Math.min(3, step)) }));
-  }, []);
+  const begin = React.useCallback(
+    (id: string, kind: Exclude<Busy, "idle">) => {
+      const previous = slots.current.get(id);
+      previous?.controller.abort();
+      const controller = new AbortController();
+      const seq = (previous?.seq ?? 0) + 1;
+      slots.current.set(id, { controller, seq });
+      patchSession(id, (state) => ({ ...state, busy: kind, error: null }));
+      return { controller, seq };
+    },
+    [patchSession],
+  );
 
-  const setForm = React.useCallback((patch: Partial<FormState>) => {
-    setState((prev) => ({ ...prev, form: { ...prev.form, ...patch } }));
-  }, []);
+  const settle = React.useCallback(
+    (id: string, seq: number, updater: (prev: Diagnosis) => Diagnosis) => {
+      const slot = slots.current.get(id);
+      if (!slot || slot.seq !== seq) return false;
+      patchSession(id, updater);
+      return true;
+    },
+    [patchSession],
+  );
+
+  const setStep = React.useCallback(
+    (step: number) => {
+      const id = boardRef.current.activeId;
+      patchSession(id, (state) => ({ ...state, step: Math.max(0, Math.min(3, step)) }));
+    },
+    [patchSession],
+  );
+
+  const setForm = React.useCallback(
+    (patch: Partial<FormState>) => {
+      const id = boardRef.current.activeId;
+      patchSession(id, (state) => ({ ...state, form: { ...state.form, ...patch } }));
+    },
+    [patchSession],
+  );
+
+  const openSession = React.useCallback(() => {
+    const session = freshSession();
+    commit((prev) => ({ sessions: [...prev.sessions, session], activeId: session.id }));
+  }, [commit]);
+
+  const selectSession = React.useCallback(
+    (id: string) => {
+      commit((prev) => (prev.sessions.some((session) => session.id === id) ? { ...prev, activeId: id } : prev));
+    },
+    [commit],
+  );
+
+  const closeSession = React.useCallback(
+    (id: string) => {
+      slots.current.get(id)?.controller.abort();
+      slots.current.delete(id);
+      commit((prev) => {
+        if (!prev.sessions.some((session) => session.id === id)) return prev;
+        const sessions = prev.sessions.filter((session) => session.id !== id);
+        if (sessions.length === 0) {
+          const replacement = freshSession();
+          return { sessions: [replacement], activeId: replacement.id };
+        }
+        return {
+          sessions,
+          activeId: prev.activeId === id ? sessions[sessions.length - 1].id : prev.activeId,
+        };
+      });
+    },
+    [commit],
+  );
 
   const runDiscovery = React.useCallback(async () => {
-    const keyword = `${state.form.lead} + ${state.form.topic}`.trim();
-    if (!state.form.lead || !state.form.topic.trim()) {
+    const id = boardRef.current.activeId;
+    const session = boardRef.current.sessions.find((item) => item.id === id);
+    if (!session) return;
+    const form = session.state.form;
+    const keyword = `${form.lead} + ${form.topic}`.trim();
+    if (!form.lead || !form.topic.trim()) {
       toast({ title: "عبارت جست‌وجو کامل نیست.", description: "کلیدواژه‌ی مجاز و موضوع پژوهش را هر دو وارد کن.", variant: "error" });
       return;
     }
-    controller.current?.abort();
-    controller.current = new AbortController();
-    setState((prev) => ({ ...prev, busy: "discover", error: null }));
+    const { controller, seq } = begin(id, "discover");
     try {
       const result = await discoverSources(
         {
           keyword,
-          category: state.form.category,
-          area: state.form.area,
-          subject: state.form.subject,
+          category: form.category,
+          area: form.area,
+          subject: form.subject,
           limit: 4,
         },
         apiKey,
-        controller.current.signal,
+        controller.signal,
       );
-      setState((prev) => ({
-        ...prev,
+      const current = settle(id, seq, (state) => ({
+        ...state,
         discovery: result,
         candidates: result.candidates,
         selected: result.candidates.map((item) => item.doi),
         busy: "idle",
-        step: 1,
+        // Only move the paper that is waiting for this answer; a reader who
+        // went back to edit the query stays where they are.
+        step: state.step === 0 ? 1 : state.step,
       }));
+      if (!current) return;
       if (result.candidates.length === 0) {
         toast({
           title: "نتیجه‌ای برنگشت.",
@@ -243,83 +383,110 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         });
       }
     } catch (error) {
-      const message = messageFor(error);
-      setState((prev) => ({ ...prev, busy: "idle", error: message }));
+      const current = settle(id, seq, (state) => ({ ...state, busy: "idle", error: messageFor(error) }));
+      if (!current) return;
       if (error instanceof ArticleFinderError && (error.code === "auth" || error.code === "misconfigured")) {
         setKeyDialogOpen(true);
       }
-      toast({ title: "جست‌وجو انجام نشد.", description: message, variant: "error" });
+      toast({ title: "جست‌وجو انجام نشد.", description: messageFor(error), variant: "error" });
     }
-  }, [apiKey, state.form, toast]);
+  }, [apiKey, begin, settle, toast]);
 
-  const toggleCandidate = React.useCallback((doi: string) => {
-    setState((prev) => {
-      if (prev.selected.includes(doi)) {
-        return { ...prev, selected: prev.selected.filter((item) => item !== doi) };
-      }
-      if (prev.selected.length >= 4) return prev;
-      return { ...prev, selected: [...prev.selected, doi] };
-    });
-  }, []);
+  const toggleCandidate = React.useCallback(
+    (doi: string) => {
+      const id = boardRef.current.activeId;
+      patchSession(id, (state) => {
+        if (state.selected.includes(doi)) {
+          return { ...state, selected: state.selected.filter((item) => item !== doi) };
+        }
+        if (state.selected.length >= 4) return state;
+        return { ...state, selected: [...state.selected, doi] };
+      });
+    },
+    [patchSession],
+  );
 
   const addSelected = React.useCallback(() => {
-    setState((prev) => {
-      const chosen = prev.candidates.filter((item) => prev.selected.includes(item.doi));
-      if (chosen.length === 0) return prev;
-      const existing = new Set(prev.drafts.map((item) => item.doi.toLowerCase()));
-      const added = chosen.filter((item) => !existing.has(item.doi.toLowerCase())).map((item) => draftFromCandidate(item, prev.form));
+    const id = boardRef.current.activeId;
+    patchSession(id, (state) => {
+      const chosen = state.candidates.filter((item) => state.selected.includes(item.doi));
+      if (chosen.length === 0) return state;
+      const existing = new Set(state.drafts.map((item) => item.doi.toLowerCase()));
+      const added = chosen.filter((item) => !existing.has(item.doi.toLowerCase())).map((item) => draftFromCandidate(item, state.form));
       return {
-        ...prev,
-        drafts: [...prev.drafts, ...added],
-        activeId: added[0]?.id ?? prev.activeId,
+        ...state,
+        drafts: [...state.drafts, ...added],
+        activeId: added[0]?.id ?? state.activeId,
         step: 2,
       };
     });
-  }, []);
+  }, [patchSession]);
 
-  const updateDraft = React.useCallback((id: string, patch: Partial<SourceDraft>) => {
-    setState((prev) => ({
-      ...prev,
-      drafts: prev.drafts.map((item) => (item.id === id ? { ...item, ...patch } : item)),
-    }));
-  }, []);
+  const updateDraft = React.useCallback(
+    (id: string, patch: Partial<SourceDraft>) => {
+      const sessionId = boardRef.current.activeId;
+      patchSession(sessionId, (state) => ({
+        ...state,
+        drafts: state.drafts.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+      }));
+    },
+    [patchSession],
+  );
 
-  const removeDraft = React.useCallback((id: string) => {
-    setState((prev) => {
-      const drafts = prev.drafts.filter((item) => item.id !== id);
-      return {
-        ...prev,
-        drafts,
-        activeId: prev.activeId === id ? drafts[0]?.id ?? null : prev.activeId,
-      };
-    });
-  }, []);
+  const removeDraft = React.useCallback(
+    (id: string) => {
+      const sessionId = boardRef.current.activeId;
+      patchSession(sessionId, (state) => {
+        const drafts = state.drafts.filter((item) => item.id !== id);
+        return {
+          ...state,
+          drafts,
+          activeId: state.activeId === id ? drafts[0]?.id ?? null : state.activeId,
+        };
+      });
+    },
+    [patchSession],
+  );
 
-  const setActive = React.useCallback((id: string) => {
-    setState((prev) => ({ ...prev, activeId: id }));
-  }, []);
+  const setActive = React.useCallback(
+    (id: string) => {
+      const sessionId = boardRef.current.activeId;
+      patchSession(sessionId, (state) => ({ ...state, activeId: id }));
+    },
+    [patchSession],
+  );
 
-  const setReviewers = React.useCallback((value: string) => {
-    setState((prev) => ({ ...prev, reviewers: value }));
-  }, []);
+  const setReviewers = React.useCallback(
+    (value: string) => {
+      const id = boardRef.current.activeId;
+      patchSession(id, (state) => ({ ...state, reviewers: value }));
+    },
+    [patchSession],
+  );
 
   const runVerify = React.useCallback(async () => {
-    if (state.drafts.length === 0) return;
-    controller.current?.abort();
-    controller.current = new AbortController();
-    setState((prev) => ({ ...prev, busy: "verify", error: null }));
+    const id = boardRef.current.activeId;
+    const session = boardRef.current.sessions.find((item) => item.id === id);
+    if (!session || session.state.drafts.length === 0) return;
+    const { controller, seq } = begin(id, "verify");
     try {
       const result = await verifySources(
-        state.drafts,
+        session.state.drafts,
         {
-          cutoff: state.form.cutoff,
-          language: state.form.language,
-          ...(state.form.bibliography ? { bibliography: state.form.bibliography } : {}),
+          cutoff: session.state.form.cutoff,
+          language: session.state.form.language,
+          ...(session.state.form.bibliography ? { bibliography: session.state.form.bibliography } : {}),
         },
         apiKey,
-        controller.current.signal,
+        controller.signal,
       );
-      setState((prev) => ({ ...prev, verification: result, busy: "idle", step: 3 }));
+      const current = settle(id, seq, (state) => ({
+        ...state,
+        verification: result,
+        busy: "idle",
+        step: state.step === 2 ? 3 : state.step,
+      }));
+      if (!current) return;
       const approved = result.summary.approved;
       toast({
         title: approved > 0 ? `${approved} منبع کامل تأیید شد.` : "هیچ منبعی هنوز کامل نیست.",
@@ -330,55 +497,79 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         variant: approved > 0 ? "success" : "default",
       });
     } catch (error) {
-      const message = messageFor(error);
-      setState((prev) => ({ ...prev, busy: "idle", error: message }));
+      const current = settle(id, seq, (state) => ({ ...state, busy: "idle", error: messageFor(error) }));
+      if (!current) return;
       if (error instanceof ArticleFinderError && (error.code === "auth" || error.code === "misconfigured")) {
         setKeyDialogOpen(true);
       }
-      toast({ title: "اعتبارسنجی انجام نشد.", description: message, variant: "error" });
+      toast({ title: "اعتبارسنجی انجام نشد.", description: messageFor(error), variant: "error" });
     }
-  }, [apiKey, state.drafts, state.form, toast]);
+  }, [apiKey, begin, settle, toast]);
 
-  const setDraftText = React.useCallback((value: string) => {
-    setState((prev) => ({ ...prev, draftText: value }));
-  }, []);
+  const setDraftText = React.useCallback(
+    (value: string) => {
+      const id = boardRef.current.activeId;
+      patchSession(id, (state) => ({ ...state, draftText: value }));
+    },
+    [patchSession],
+  );
 
   const runDraftCheck = React.useCallback(
     async (manual: Record<string, { ok: boolean | null; note: string }>) => {
-      controller.current?.abort();
-      controller.current = new AbortController();
-      setState((prev) => ({ ...prev, busy: "draft", error: null }));
+      const id = boardRef.current.activeId;
+      const session = boardRef.current.sessions.find((item) => item.id === id);
+      if (!session) return;
+      const { controller, seq } = begin(id, "draft");
       try {
         const result = await apiCheckDraft(
-          state.draftText,
+          session.state.draftText,
           manual,
-          state.form.language,
+          session.state.form.language,
           apiKey,
-          controller.current.signal,
+          controller.signal,
         );
-        setState((prev) => ({ ...prev, draftResult: result, busy: "idle" }));
+        settle(id, seq, (state) => ({ ...state, draftResult: result, busy: "idle" }));
       } catch (error) {
-        const message = messageFor(error);
-        setState((prev) => ({ ...prev, busy: "idle", error: message }));
-        toast({ title: "بررسی پیش‌نویس انجام نشد.", description: message, variant: "error" });
+        const current = settle(id, seq, (state) => ({ ...state, busy: "idle", error: messageFor(error) }));
+        if (!current) return;
+        toast({ title: "بررسی پیش‌نویس انجام نشد.", description: messageFor(error), variant: "error" });
       }
     },
-    [apiKey, state.draftText, state.form.language, toast],
+    [apiKey, begin, settle, toast],
   );
 
   const reset = React.useCallback(() => {
-    controller.current?.abort();
-    setState({ ...INITIAL, form: DEFAULT_FORM });
-  }, []);
+    const id = boardRef.current.activeId;
+    slots.current.get(id)?.controller.abort();
+    slots.current.delete(id);
+    patchSession(id, () => ({ ...INITIAL, form: { ...DEFAULT_FORM } }));
+  }, [patchSession]);
+
+  const sessions = React.useMemo<SessionSummary[]>(
+    () =>
+      board.sessions.map((session) => ({
+        id: session.id,
+        title: titleFor(session),
+        step: session.state.step,
+        busy: session.state.busy,
+        outcome: outcomeFor(session),
+      })),
+    [board.sessions],
+  );
 
   const value: WorkspaceContextValue = {
-    state,
+    state: activeState,
+    sessions,
+    activeId: activeSession.id,
     health,
     healthError,
     apiKey,
     setApiKey,
     keyDialogOpen,
     setKeyDialogOpen,
+    openSession,
+    selectSession,
+    closeSession,
     setStep,
     setForm,
     runDiscovery,
