@@ -244,6 +244,32 @@ class HttpSecurityTests(unittest.TestCase):
         self.assertEqual(opened.call_count, 3)
         self.assertEqual([call.args[0] for call in sleep.call_args_list], [1, 2])
 
+    def test_rate_limit_gets_a_second_attempt_even_when_retries_is_one(self):
+        # The hosted adapter runs with RETRIES=1. A Crossref 429 used to be
+        # reported as "service unavailable" on the first try; it must get one
+        # more chance instead.
+        from urllib.error import HTTPError
+        response = Mock()
+        response.__enter__ = Mock(return_value=response)
+        response.__exit__ = Mock(return_value=False)
+        response.read.side_effect = [b"ok", b""]
+        response.geturl.return_value = "https://example.org/result"
+        response.headers.get.return_value = "application/json"
+        limited = HTTPError("https://example.org", 429, "rate limited", {"Retry-After": "0.5"}, None)
+        with patch.object(hu, "RETRIES", 1), \
+             patch.object(hu, "_open", side_effect=[limited, response]) as opened, \
+             patch.object(hu.time, "sleep") as sleep:
+            result = hu.fetch_response("https://example.org/result")
+        self.assertEqual(result.body, b"ok")
+        self.assertEqual(opened.call_count, 2)
+        self.assertEqual(sleep.call_args.args[0], 0.5)
+
+    def test_retry_delay_falls_back_to_backoff_without_a_header(self):
+        from urllib.error import HTTPError
+        bare = HTTPError("https://example.org", 429, "rate limited", {}, None)
+        self.assertEqual(hu.retry_delay(bare, 0), 1.0)
+        self.assertEqual(hu.retry_delay(bare, 2), 3.0)
+
     def test_tls_context_requires_certificate_and_hostname_verification(self):
         context = hu.ssl.create_default_context()
         self.assertTrue(context.check_hostname)

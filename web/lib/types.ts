@@ -193,6 +193,7 @@ export interface HealthResponse {
 export interface ApiError {
   ok: false;
   error: string;
+  code?: "auth" | "misconfigured" | "busy" | "rate" | "validation" | "server" | string;
 }
 
 export interface OpenAccessLink {

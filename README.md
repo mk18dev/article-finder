@@ -245,8 +245,13 @@ media types return 415. In public mode the API answers at most 20 POSTs per
 minute per client IP with 429 and a `Retry-After` header; the counter lives in
 one Python process, so it is a per-instance ceiling, not a global quota
 (a Vercel firewall rule can add a global layer). Each Python process also caps
-simultaneous POST processing at four requests and rejects excess work with HTTP
-503; this is a local resource guard, not a cross-instance quota. Missing or
+simultaneous POST processing at eight requests and rejects excess work with HTTP
+503; this is a local resource guard, not a cross-instance quota. Error bodies
+carry a machine-readable `code` beside the Persian `error` text - `busy`,
+`rate`, `misconfigured`, `auth`, `validation` or `server` - so the dashboard can
+say "the server is busy" instead of opening the access-key dialog for a full
+queue, and a Crossref 429 becomes a retryable busy answer rather than a
+misleading "metadata unavailable". Missing or
 unverified research evidence remains pending; the service
 does not claim that a reviewer attestation or an indexing record is true merely
 because it was submitted. Remote metadata requests use bounded timeouts and

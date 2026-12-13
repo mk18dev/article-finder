@@ -44,7 +44,7 @@ if os.environ.get("VERCEL") == "1":
     http_util.TIMEOUT = int(os.environ.get("ARTICLE_FINDER_HTTP_TIMEOUT", "8"))
     http_util.RETRIES = int(os.environ.get("ARTICLE_FINDER_HTTP_RETRIES", "1"))
 
-MAX_CONCURRENT_REQUESTS = 4
+MAX_CONCURRENT_REQUESTS = 8
 # Per-process resource guard only; it is deliberately not represented as a
 # distributed caller rate limit across serverless instances.
 _REQUEST_SLOTS = BoundedSemaphore(MAX_CONCURRENT_REQUESTS)
@@ -332,9 +332,10 @@ MAX_EVIDENCE_TEXT = 2000
 
 
 class RequestError(Exception):
-    def __init__(self, message: str, status: int = 422):
+    def __init__(self, message: str, status: int = 422, code: str | None = None):
         super().__init__(message)
         self.status = status
+        self.code = code
 
 
 def _string(
@@ -532,8 +533,16 @@ def run_source_discovery(payload: Any) -> dict[str, Any]:
     search_url = "https://api.crossref.org/works?" + params
     try:
         response = http_util.fetch_json(search_url, headers={"Accept": "application/json"})
-    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError, ValueError) as exc:
-        raise RequestError("جست‌وجو در Crossref انجام نشد؛ سرویس فراداده در دسترس نیست.", 502) from exc
+    except urllib.error.HTTPError as exc:
+        if exc.code in (429, 503):
+            raise RequestError(
+                "سرویس فراداده الان شلوغ است؛ چند ثانیه بعد دوباره تلاش کن.",
+                429,
+                "busy",
+            ) from exc
+        raise RequestError("جست‌وجو در Crossref انجام نشد؛ سرویس فراداده در دسترس نیست.", 502, "server") from exc
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+        raise RequestError("جست‌وجو در Crossref انجام نشد؛ سرویس فراداده در دسترس نیست.", 502, "server") from exc
     if not isinstance(response, dict) or not isinstance(response.get("message"), dict):
         raise RequestError("پاسخ Crossref ساختار معتبری ندارد.", 502)
     items = response["message"].get("items") or []
@@ -847,16 +856,22 @@ class handler(BaseHTTPRequestHandler):
             )
         except Exception:  # logging must never break a response
             pass
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store, max-age=0")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Referrer-Policy", "no-referrer")
-        for name, value in (headers or {}).items():
-            self.send_header(name, value)
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store, max-age=0")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Referrer-Policy", "no-referrer")
+            for name, value in (headers or {}).items():
+                self.send_header(name, value)
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+            # The browser cancelled while this request was still running. The
+            # answer is computed but there is nobody left to read it; that is
+            # not a server error and must not be logged as one.
+            return
 
     def _client_key(self) -> str:
         forwarded = self.headers.get("X-Forwarded-For", "")
@@ -880,6 +895,7 @@ class handler(BaseHTTPRequestHandler):
             429,
             {
                 "ok": False,
+                "code": "rate",
                 "error": "سقف درخواست عمومی این نمونه پر شده است؛ یک دقیقه بعد دوباره تلاش کن.",
             },
             headers={"Retry-After": str(max(1, int(retry_after) + 1))},
@@ -934,8 +950,9 @@ class handler(BaseHTTPRequestHandler):
         if not _REQUEST_SLOTS.acquire(blocking=False):
             self._send(503, {
                 "ok": False,
+                "code": "busy",
                 "error": "ظرفیت پردازش این نمونه موقتاً تکمیل است؛ کمی بعد دوباره تلاش کن.",
-            })
+            }, headers={"Retry-After": "5"})
             return
         try:
             self._do_POST_inner()
@@ -952,11 +969,12 @@ class handler(BaseHTTPRequestHandler):
         if self._auth_mode() == "misconfigured":
             self._send(503, {
                 "ok": False,
+                "code": "misconfigured",
                 "error": "این سرور به‌خواسته‌ی خودش کلید می‌خواهد ولی کلیدی تنظیم نشده؛ ARTICLE_FINDER_API_KEY را بگذار یا ARTICLE_FINDER_PUBLIC_MODE را به 1 برگردان.",
             })
             return
         if not self._authorized():
-            self._send(401, {"ok": False, "error": "کلید دسترسی معتبر نیست."})
+            self._send(401, {"ok": False, "code": "auth", "error": "کلید دسترسی معتبر نیست."})
             return
         if self._rate_limit_public_post():
             return
@@ -1000,7 +1018,10 @@ class handler(BaseHTTPRequestHandler):
                 )
             self._send(200, result)
         except RequestError as exc:
-            self._send(exc.status, {"ok": False, "error": str(exc)})
+            payload: dict[str, Any] = {"ok": False, "error": str(exc)}
+            if exc.code:
+                payload["code"] = exc.code
+            self._send(exc.status, payload, headers={"Retry-After": "5"} if exc.status == 429 else None)
         except json.JSONDecodeError:
             self._send(400, {"ok": False, "error": "JSON درخواست معتبر نیست."})
         except UnicodeDecodeError:

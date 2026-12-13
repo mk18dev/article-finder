@@ -220,6 +220,17 @@ class SourceDiscoveryTests(unittest.TestCase):
                 api.run_source_discovery({"keyword": "Survey + recommender systems"})
         self.assertEqual(caught.exception.status, 502)
 
+    def test_discovery_reports_upstream_rate_limit_as_busy_not_unavailable(self):
+        limited = urllib.error.HTTPError(
+            "https://api.crossref.org/works", 429, "rate limited", {}, None
+        )
+        with patch.object(api.http_util, "fetch_json", side_effect=limited):
+            with self.assertRaises(api.RequestError) as caught:
+                api.run_source_discovery({"keyword": "Survey + recommender systems"})
+        self.assertEqual(caught.exception.status, 429)
+        self.assertEqual(caught.exception.code, "busy")
+        self.assertIn("شلوغ", str(caught.exception))
+
 
 class SourceExecutionTests(unittest.TestCase):
     def test_existing_verifier_and_renderer_are_used(self):
@@ -575,14 +586,18 @@ class RequestBoundaryTests(unittest.TestCase):
     def test_post_returns_503_when_process_capacity_is_exhausted(self):
         request = object.__new__(api.handler)
         sent = {}
-        request._send = lambda status, payload: sent.update(status=status, payload=payload)
+        request._send = lambda status, payload, **kwargs: sent.update(
+            status=status, payload=payload, headers=kwargs.get("headers")
+        )
         request._do_POST_inner = Mock()
         slots = Mock()
         slots.acquire.return_value = False
         with patch.object(api, "_REQUEST_SLOTS", slots):
             request.do_POST()
         self.assertEqual(sent["status"], 503)
+        self.assertEqual(sent["payload"]["code"], "busy")
         self.assertIn("ظرفیت", sent["payload"]["error"])
+        self.assertEqual(sent["headers"]["Retry-After"], "5")
         request._do_POST_inner.assert_not_called()
         slots.release.assert_not_called()
 
