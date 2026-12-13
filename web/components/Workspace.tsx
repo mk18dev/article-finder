@@ -12,6 +12,7 @@ import { useToast } from "@/components/ui/toast";
 import { GateEditor } from "@/components/GateEditor";
 import { Counter, MiniGates, Ring, SectionTitle, StatusIcon, StatusPill } from "@/components/ui-bits";
 import { GATE_COUNT, gateSummary, GATES } from "@/lib/gates";
+import { sourceTypeLabel } from "@/lib/source-types";
 import { useWorkspace } from "@/lib/workspace";
 import type { Category, StepKey } from "@/lib/types";
 import { cn, fa } from "@/lib/utils";
@@ -406,7 +407,7 @@ function DiscoveryStep() {
                 <span className={cn("mt-0.5 flex size-6 items-center justify-center rounded-full border text-xs", active ? "border-brand bg-brand text-brand-foreground" : "border-input text-muted-foreground")}>
                   {active ? <CheckCircle2 className="size-4" /> : fa(index + 1)}
                 </span>
-                <Badge variant={active ? "brand" : "outline"}>{candidate.type || "نوع نامشخص"}</Badge>
+                <Badge variant={active ? "brand" : "outline"}>{sourceTypeLabel(candidate.type)}</Badge>
               </div>
               <h3 className="mt-3 line-clamp-3 text-sm font-semibold">{candidate.title}</h3>
               <p className="mt-2 text-xs text-muted-foreground">
@@ -531,8 +532,10 @@ function GatesStep() {
                     <div className="min-w-0">
                       <p className="text-xs text-brand">منبع فعال</p>
                       <CardTitle className="mt-1 line-clamp-2 text-base">{draft.title}</CardTitle>
-                      <CardDescription dir="ltr" className="mt-1 text-start">
-                        {draft.doi} · {draft.type}
+                      <CardDescription className="mt-1 flex flex-wrap items-center gap-x-2">
+                        <span dir="ltr" className="text-start">{draft.doi}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{sourceTypeLabel(draft.type)}</span>
                       </CardDescription>
                     </div>
                     <div className="flex items-center gap-2">
