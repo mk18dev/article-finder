@@ -35,6 +35,50 @@ describe("workspace source", () => {
     expect(source).not.toContain("{draft.type}");
     expect(source).not.toMatch(/candidate\.type\s*\|\|/);
   });
+
+  it("shows the session outcome as a shape, not only a colour", () => {
+    // The strip used to be a 2px colour dot: approved, rejected and pending
+    // were the same dot in different hues. Each outcome now has its own icon
+    // and keeps the screen-reader label.
+    expect(source).toContain("function OutcomeMark(");
+    expect(source).not.toMatch(/size-2 shrink-0 rounded-full/);
+    expect(source).toContain("OUTCOME_MARK");
+    expect(source).toContain("OUTCOME_LABEL[session.outcome]");
+    for (const outcome of ["approved", "pending", "rejected", "open"]) {
+      expect(source).toContain(`${outcome}: {`);
+    }
+    // Rejected must not borrow the close button's bare X: on one tab strip the
+    // outcome and the dismissal would be the same glyph.
+    expect(source).toContain("rejected: { icon: CircleX");
+    expect(source).toContain('<X className="size-3.5" />');
+  });
+
+  it("keeps the hidden labels inside the scrolling strip", () => {
+    // The sr-only spans are absolutely positioned. Without a positioned
+    // scroller their containing block is the page, which widened a 390px phone
+    // to 611px (measured) and made the whole screen scroll sideways.
+    expect(source).toMatch(/className="relative flex items-center gap-2 overflow-x-auto/);
+  });
+
+  it("says which gates are still pending", () => {
+    expect(source).toContain('data-testid="gate-reasons"');
+    expect(source).toContain("شاهد ناقص برای:");
+    expect(source).toContain("دروازه‌های ردشده:");
+  });
+});
+
+describe("footer disclosure", () => {
+  const app = read("../src/App.tsx");
+  const notice = read("../components/vitals-notice.tsx");
+
+  it("renders the vitals notice and names the four metrics", () => {
+    expect(app).toContain("<VitalsNotice />");
+    expect(notice).toContain('data-testid="vitals-notice"');
+    for (const metric of ["TTFB", "FCP", "LCP", "CLS", "INP"]) {
+      expect(notice).toContain(metric);
+    }
+    expect(notice).toContain("نشانی شبکه");
+  });
 });
 
 describe("splash source", () => {

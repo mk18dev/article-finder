@@ -246,6 +246,20 @@ export function CircleDashed(props: IconProps) {
   );
 }
 
+/**
+ * Rejected. It is the ringed counterpart of CircleCheck on purpose: a bare X is
+ * already the close affordance on the same tab strip, so the outcome needs its
+ * own silhouette.
+ */
+export function CircleX(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="8" cy="8" r="6.2" />
+      <path d="M6.2 6.2 9.8 9.8M9.8 6.2 6.2 9.8" />
+    </Icon>
+  );
+}
+
 export function CircleHelp(props: IconProps) {
   return (
     <Icon {...props}>

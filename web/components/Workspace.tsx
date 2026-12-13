@@ -20,15 +20,19 @@ import {
   ArrowLeft,
   BookOpen,
   CheckCircle2,
+  CircleDashed,
+  CircleX,
   Download,
   ExternalLink,
   FileSearch,
   Layers,
   Loader2,
+  Minus,
   Plus,
   RotateCcw,
   Search,
   ShieldCheck,
+  type IconProps,
   X,
 } from "@/components/icons";
 
@@ -36,11 +40,14 @@ import {
 // gates. The verifier's S0 integrity precondition is shown separately.
 const TOTAL_GATES = GATE_COUNT;
 
-const OUTCOME_DOT: Record<string, string> = {
-  open: "bg-muted-foreground/40",
-  approved: "bg-success",
-  pending: "bg-warning",
-  rejected: "bg-destructive",
+// Shape carries the outcome as well as colour: a check, a cross, a dashed
+// circle and a dash stay distinct in greyscale and for colour-blind readers,
+// while the sr-only label names it outright.
+const OUTCOME_MARK: Record<string, { icon: React.ComponentType<IconProps>; className: string }> = {
+  open: { icon: Minus, className: "text-muted-foreground" },
+  approved: { icon: CheckCircle2, className: "text-success" },
+  pending: { icon: CircleDashed, className: "text-warning" },
+  rejected: { icon: CircleX, className: "text-destructive" },
 };
 
 const OUTCOME_LABEL: Record<string, string> = {
@@ -49,6 +56,11 @@ const OUTCOME_LABEL: Record<string, string> = {
   pending: "در انتظار شاهد",
   rejected: "ردشده",
 };
+
+function OutcomeMark({ outcome }: { outcome: string }) {
+  const mark = OUTCOME_MARK[outcome] ?? OUTCOME_MARK.open;
+  return <mark.icon className={cn("size-3.5 shrink-0", mark.className)} aria-hidden="true" />;
+}
 
 function integrityLabel(value: boolean | null | "unknown"): string {
   if (value === true) return "بدون نشانه‌ی پس‌گیری";
@@ -133,9 +145,13 @@ export function Workspace() {
 
 function SessionStrip() {
   const { sessions, activeId, selectSession, openSession, closeSession } = useWorkspace();
+  // `relative` is load-bearing: the screen-reader labels are absolutely
+  // positioned, and without a positioned scroller their containing block jumps
+  // to the page, so the strip's hidden text widened the document to 611px on a
+  // 390px phone and the whole layout scrolled sideways.
   return (
     <div
-      className="flex items-center gap-2 overflow-x-auto rounded-surface border border-border bg-card/60 p-2"
+      className="relative flex items-center gap-2 overflow-x-auto rounded-surface border border-border bg-card/60 p-2"
       aria-label="پژوهش‌های باز"
       role="group"
     >
@@ -161,7 +177,7 @@ function SessionStrip() {
                 <Loader2 className="size-3.5 shrink-0 animate-spin text-brand" aria-hidden="true" />
               ) : (
                 <>
-                  <span className={cn("size-2 shrink-0 rounded-full", OUTCOME_DOT[session.outcome])} aria-hidden="true" />
+                  <OutcomeMark outcome={session.outcome} />
                   <span className="sr-only">{OUTCOME_LABEL[session.outcome]}؛ </span>
                 </>
               )}
@@ -727,6 +743,10 @@ function ResultsStep() {
             integrity_status?: string;
           };
           const draft = drafts.find((entry) => entry.doi.toLowerCase() === String(article.doi ?? "").toLowerCase());
+          const failedGates = GATES.filter((gate) => item.steps[gate.key] === false).map((gate) => gate.short);
+          const missingGates = GATES.filter((gate) => item.steps[gate.key] !== false && item.steps[gate.key] !== true).map(
+            (gate) => gate.short,
+          );
           return (
             <Card key={String(article.doi)} data-testid="result-item" data-verdict={item.verdict} className="reveal card-lift" style={{ animationDelay: `${Math.min(index, 6) * 50}ms` }}>
               <CardHeader className="gap-3">
@@ -758,6 +778,20 @@ function ResultsStep() {
                     </p>
                   </div>
                 </div>
+                {(failedGates.length > 0 || missingGates.length > 0) && (
+                  <div data-testid="gate-reasons" className="space-y-1 text-xs">
+                    {failedGates.length > 0 && (
+                      <p className="text-destructive">
+                        دروازه‌های ردشده: {failedGates.join("، ")}
+                      </p>
+                    )}
+                    {missingGates.length > 0 && (
+                      <p className="text-warning">
+                        شاهد ناقص برای: {missingGates.join("، ")}؛ از «اصلاح شاهدها» همان دروازه را پر کن و دوباره اعتبارسنجی بزن.
+                      </p>
+                    )}
+                  </div>
+                )}
                 {draft && (
                   <div className="flex flex-wrap gap-2">
                     <Button size="sm" variant="outline" className="min-h-11" onClick={() => setStep(2)}>

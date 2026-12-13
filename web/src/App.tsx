@@ -12,6 +12,7 @@ import { ErrorBoundary } from "@/components/error-boundary";
 import { BottomDock } from "@/components/ui/bottom-dock";
 import { useWorkspace } from "@/lib/workspace";
 import { fa } from "@/lib/utils";
+import { VitalsNotice } from "@/components/vitals-notice";
 import {
   BookOpenText,
   CircleHelp,
@@ -230,15 +231,18 @@ function SiteFooter({ onNavigate }: { onNavigate: (route: Route) => void }) {
             </button>
           </nav>
         </div>
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="size-4 text-success" />
-            نسخه‌ی {fa(health?.version ?? "1.1.0")}
-            {health?.auth_mode === "key_required" ? " · این سرور با کلید کار می‌کند" : " · بدون کلید، آماده‌ی استفاده"}
-          </span>
-          <span dir="ltr" className="tabular-nums">
-            article-finder · Crossref · OpenAlex · {fa(APP_YEAR)}
-          </span>
+        <div className="mt-6 border-t border-border pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="size-4 text-success" />
+              نسخه‌ی {fa(health?.version ?? "1.1.0")}
+              {health?.auth_mode === "key_required" ? " · این سرور با کلید کار می‌کند" : " · بدون کلید، آماده‌ی استفاده"}
+            </span>
+            <span dir="ltr" className="tabular-nums">
+              article-finder · Crossref · OpenAlex · {fa(APP_YEAR)}
+            </span>
+          </div>
+          <VitalsNotice />
         </div>
       </div>
     </footer>
