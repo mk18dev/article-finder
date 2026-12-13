@@ -29,6 +29,12 @@ describe("workspace source", () => {
     expect(source).toContain('data-testid="verify-summary"');
     expect(source.match(/data-testid="verify"/g)).toBeNull();
   });
+
+  it("labels a source type in Persian instead of printing the Crossref slug", () => {
+    expect(source).toContain("sourceTypeLabel(");
+    expect(source).not.toContain("{draft.type}");
+    expect(source).not.toMatch(/candidate\.type\s*\|\|/);
+  });
 });
 
 describe("splash source", () => {
