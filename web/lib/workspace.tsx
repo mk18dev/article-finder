@@ -74,6 +74,7 @@ const DEFAULT_FORM: FormState = {
 };
 
 const KEY_STORAGE = "article-finder-key";
+const MAX_SOURCES = 4;
 
 function readKey(): string {
   try {
@@ -362,7 +363,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         ...state,
         discovery: result,
         candidates: result.candidates,
-        selected: result.candidates.map((item) => item.doi),
+        selected: result.candidates.slice(0, MAX_SOURCES).map((item) => item.doi),
         busy: "idle",
         // Only move the paper that is waiting for this answer; a reader who
         // went back to edit the query stays where they are.
@@ -399,7 +400,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         if (state.selected.includes(doi)) {
           return { ...state, selected: state.selected.filter((item) => item !== doi) };
         }
-        if (state.selected.length >= 4) return state;
+        if (state.selected.length >= MAX_SOURCES) return state;
         return { ...state, selected: [...state.selected, doi] };
       });
     },

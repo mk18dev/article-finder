@@ -1018,10 +1018,10 @@ class handler(BaseHTTPRequestHandler):
                 )
             self._send(200, result)
         except RequestError as exc:
-            payload: dict[str, Any] = {"ok": False, "error": str(exc)}
+            body: dict[str, Any] = {"ok": False, "error": str(exc)}
             if exc.code:
-                payload["code"] = exc.code
-            self._send(exc.status, payload, headers={"Retry-After": "5"} if exc.status == 429 else None)
+                body["code"] = exc.code
+            self._send(exc.status, body, headers={"Retry-After": "5"} if exc.status == 429 else None)
         except json.JSONDecodeError:
             self._send(400, {"ok": False, "error": "JSON درخواست معتبر نیست."})
         except UnicodeDecodeError:

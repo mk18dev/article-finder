@@ -68,7 +68,8 @@ def retry_delay(exc: urllib.error.HTTPError, attempt: int) -> float:
     """Honor Retry-After when the upstream sends it; otherwise back off."""
     raw = ""
     try:
-        raw = (exc.headers or {}).get("Retry-After", "")
+        if exc.headers is not None:
+            raw = str(exc.headers.get("Retry-After", ""))
     except (AttributeError, TypeError):
         raw = ""
     try:
