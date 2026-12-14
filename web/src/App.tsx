@@ -235,7 +235,7 @@ function SiteFooter({ onNavigate }: { onNavigate: (route: Route) => void }) {
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="size-4 text-success" />
-              نسخه‌ی {fa(health?.version ?? "1.1.0")}
+              نسخه‌ی {fa(health?.version ?? "1.1.1")}
               {health?.auth_mode === "key_required" ? " · این سرور با کلید کار می‌کند" : " · بدون کلید، آماده‌ی استفاده"}
             </span>
             <span dir="ltr" className="tabular-nums">

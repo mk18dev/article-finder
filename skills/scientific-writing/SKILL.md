@@ -3,7 +3,7 @@ name: article-finder-scientific-writing
 description: Review scientific article sections against course rules, validate measurable constraints, and separate automated checks from reviewer judgments.
 ---
 
-# Scientific Writing Skill — Article Finder 1.1.0
+# Scientific Writing Skill — Article Finder 1.1.1
 
 Use `scripts/check_draft.py` and `references/writing-article.md`.
 

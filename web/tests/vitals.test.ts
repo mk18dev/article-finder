@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buildVitalsPayload, startVitals, type VitalName, type VitalSamples } from "@/lib/vitals";
+import {
+  buildVitalsPayload,
+  setVitalsConsent,
+  startVitals,
+  stopVitals,
+  type VitalName,
+  type VitalSamples,
+} from "@/lib/vitals";
 
 interface FakeEntry {
   name?: string;
@@ -27,6 +34,11 @@ class FakeObserver {
 
   emit(entries: FakeEntry[]) {
     this.callback({ getEntries: () => entries });
+  }
+
+  disconnect() {
+    const index = FakeObserver.instances.indexOf(this);
+    if (index >= 0) FakeObserver.instances.splice(index, 1);
   }
 
   static forType(type: string): FakeObserver {
@@ -84,6 +96,8 @@ describe("web vitals payload", () => {
 describe("startVitals", () => {
   beforeEach(() => {
     FakeObserver.instances = [];
+    localStorage.clear();
+    setVitalsConsent(true);
     vi.stubGlobal("PerformanceObserver", FakeObserver);
     vi.spyOn(performance, "getEntriesByType").mockReturnValue([
       { startTime: 12, responseStart: 240 },
@@ -92,6 +106,8 @@ describe("startVitals", () => {
   });
 
   afterEach(() => {
+    stopVitals();
+    localStorage.clear();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -201,6 +217,25 @@ describe("startVitals", () => {
     vi.spyOn(performance, "getEntriesByType").mockReturnValue([] as unknown as PerformanceEntryList);
     const send = vi.fn();
     startVitals(send);
+    hidePage();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("does not observe or send before the reader allows it", () => {
+    setVitalsConsent(false);
+    const send = vi.fn();
+    startVitals(send);
+    expect(FakeObserver.instances).toHaveLength(0);
+    hidePage();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("drops a pending reading when consent is revoked", () => {
+    const send = vi.fn();
+    startVitals(send);
+    FakeObserver.forType("largest-contentful-paint").emit([{ startTime: 900 }]);
+    setVitalsConsent(false);
+    stopVitals();
     hidePage();
     expect(send).not.toHaveBeenCalled();
   });

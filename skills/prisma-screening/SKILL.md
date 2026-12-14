@@ -3,7 +3,7 @@ name: article-finder-prisma-screening
 description: Freeze systematic-review protocols, manage duplicate and screening ledgers, reconcile PRISMA 2020 counts, and generate auditable flow reports.
 ---
 
-# PRISMA Screening Skill — Article Finder 1.1.0
+# PRISMA Screening Skill — Article Finder 1.1.1
 
 Use `scripts/prisma_review.py`, `references/prisma-review.md`, and `examples/prisma-review.json`.
 

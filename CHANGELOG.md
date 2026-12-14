@@ -2,6 +2,14 @@
 
 All notable changes to this skill and web app. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning [SemVer](https://semver.org/).
 
+## [1.1.1] - 2026-12-14
+
+### Measurement consent, probes inside the clone, and intervals instead of bare counts
+- The timing beacon is opt-in. `web/lib/vitals.ts` observes nothing until the reader presses «اجازه می‌دهم» in the footer notice, keeps that choice in `localStorage`, and `stopVitals()` disconnects the observers and drops a pending reading; `web/tests/vitals.test.ts` and `web/tests/notices.test.tsx` cover refusal, allow and revocation. Before this, the record was sent on the first hide and the footer described it only after the fact.
+- The three-engine render audit, the live pass, the TLS wrapper, the Crossref A/B probe and a new concurrency probe now live in `audit/` inside the repository, with `audit/README.md` naming every command and `audit/requirements.txt` pinning the browser tooling. A reviewer with only the clone can rerun them; previously they were in `score/`, outside the tree.
+- `audit/stats.py` adds a Wilson score interval, a seeded bootstrap interval for a median and an exact two-sided sign test, covered by `tests/test_audit_stats.py`. `audit/parallel_probe.py` repeats the four-paper parallel round N times and writes the success rate, the median wall clock and their 95% intervals, so a result is no longer stated as `n=4` with no spread.
+- `README.md` and `docs/field-vitals.md` describe the opt-in boundary instead of saying the record is sent unconditionally, and the audit notes what the probes still do not prove.
+
 ## [1.1.0] - 2026-12-14
 
 ### A strict type gate, a working alert, and a field number from a second network

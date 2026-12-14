@@ -3,7 +3,7 @@ name: article-finder-source-verification
 description: Apply the 11 evidence gates to DOI sources, preserve provenance, rank conservatively, and keep unsupported claims pending.
 ---
 
-# Source Verification Skill — Article Finder 1.1.0
+# Source Verification Skill — Article Finder 1.1.1
 
 Use `scripts/verify_source.py` and the Mode 1 workflow.
 

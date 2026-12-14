@@ -3,7 +3,7 @@ name: article-finder-security-review
 description: Review Article Finder API, network boundaries, DOI handling, secrets, request limits, and safe file operations.
 ---
 
-# Security Review Skill — Article Finder 1.1.0
+# Security Review Skill — Article Finder 1.1.1
 
 Review `scripts/http_util.py`, `scripts/web_api.py`, `scripts/serve.py`, `api/index.py`, and `vercel.json`.
 
