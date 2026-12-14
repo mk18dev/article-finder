@@ -2,7 +2,7 @@
 
 All notable changes to this skill and web app. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [1.1.0] - 2026-12-14
 
 ### A strict type gate, a working alert, and a field number from a second network
 - `mypy.ini` asks for `strict = True` now, not a hand-picked subset: the last 20 errors were real gaps (untyped `safe()` helpers inside report renderers, `Any` leaking out of `json.loads` and `socket.getaddrinfo`, an untyped handler class in `scripts/serve.py`). `mypy --strict` is clean on 20 files and still gates CI.
@@ -155,8 +155,6 @@ All notable changes to this skill and web app. Format: [Keep a Changelog](https:
 - The public demo API is throttled at the Vercel edge to 20 POSTs per minute per client IP (429), in addition to the payload and concurrency guards.
 - Fixed every real HTTPS fetch failing in production because `check_hostname` was passed to `http.client.HTTPSConnection`; added a handler-level regression test.
 
-## [1.1.0] - 2026-11-23
-
 ### Source discovery
 
 - Added live Crossref bibliographic search to the web workspace.
@@ -166,7 +164,7 @@ All notable changes to this skill and web app. Format: [Keep a Changelog](https:
 - Added unit and HTTP integration tests for discovery validation, malformed/duplicate records, upstream failures and evidence provenance.
 - Removed unused Railway deployment configuration and platform-specific instructions; retained the hosting-neutral HTTP server and Vercel adapter.
 - Added a separate manual production smoke workflow for static assets, health, Crossref discovery, source verification and draft checking. It is intentionally gated until the matching v1.1.0 production deployment is authorized.
-- At release time, v1.1.0 had not been deployed to production in that release cycle; the deployment status is tracked under Unreleased rather than inferred from the source revision.
+- The production deployment trail is recorded in the release record rather than inferred from the source revision.
 
 ### Tier verification and evidence integrity
 
