@@ -9,8 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SKILL = "article-finder"
-INCLUDE = ("SKILL.md", "VERSION", "README.md", "LICENSE", "NOTICE", "CHANGELOG.md", "web/package.json", ".github/workflows/tests.yml", "vercel.json", "requirements.txt", "api", "references", "scripts", "skills", "tests", "examples")
-EXCLUDE_DIRS = {"__pycache__", "dist", ".git", ".github", "tools", "pdfs"}
+INCLUDE = ("SKILL.md", "VERSION", "README.md", "LICENSE", "NOTICE", "CHANGELOG.md", "web/package.json", ".github/workflows/tests.yml", "vercel.json", "requirements.txt", "api", "audit", "references", "scripts", "skills", "tests", "examples")
+EXCLUDE_DIRS = {"__pycache__", "dist", ".git", ".github", "tools", "pdfs", "out"}
 EXCLUDE_FILES = {"test_pack_skill.py"}
 EXCLUDE_SUFFIXES = {".pyc", ".pdf", ".skill"}
 FIXED_ZIP_TIME = (2020, 1, 1, 0, 0, 0)

@@ -3,7 +3,7 @@ name: article-finder-ci-cd-release
 description: Gate Article Finder releases on the complete test matrix, package integrity, version consistency, and explicit production authorization.
 ---
 
-# CI/CD and Release Skill — Article Finder 1.1.0
+# CI/CD and Release Skill — Article Finder 1.1.1
 
 Use `.github/workflows/tests.yml`, `tools/pack_skill.py`, and `VERSION`.
 

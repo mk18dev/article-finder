@@ -121,7 +121,7 @@ jobs:
       - name: Lint the workflow files themselves
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7
       - name: Lint Python source and tests
-        run: ruff check scripts api tests
+        run: ruff check scripts api tests audit
       - name: Type-check Python source
         run: mypy
       - name: Scan Python source for security issues
@@ -242,7 +242,7 @@ jobs:
         run: |
           python tools/verify_skill_package.py --archive dist/article-finder.skill --extract-to "$RUNNER_TEMP/consumer-skills"
           test -f "$RUNNER_TEMP/consumer-skills/article-finder/SKILL.md"
-          test "$(cat "$RUNNER_TEMP/consumer-skills/article-finder/VERSION")" = "1.1.0"
+          test "$(cat "$RUNNER_TEMP/consumer-skills/article-finder/VERSION")" = "1.1.1"
       - name: Run the packaged test suite from the installed archive
         run: |
           set -euo pipefail
@@ -277,7 +277,7 @@ jobs:
           set -euo pipefail
           for attempt in $(seq 1 24); do
             status="$(curl --silent --show-error --output /tmp/health.json --write-out '%{http_code}' --max-time 10 "$BASE_URL/api" || true)"
-            if [ "$status" = "200" ] && python -c "import json; d=json.load(open('/tmp/health.json')); assert d['ok'] and d['version']=='1.1.0' and d['auth_mode'] in {'public','key_required'} and d['auth_configured']==(d['auth_mode']=='key_required') and 'source-discovery' in d['capabilities']"; then
+            if [ "$status" = "200" ] && python -c "import json; d=json.load(open('/tmp/health.json')); assert d['ok'] and d['version']=='1.1.1' and d['auth_mode'] in {'public','key_required'} and d['auth_configured']==(d['auth_mode']=='key_required') and 'source-discovery' in d['capabilities']"; then
               mode="$(python -c "import json; print(json.load(open('/tmp/health.json'))['auth_mode'])")"
               echo "Production API is healthy (auth_mode=$mode, auth_configured matches)."
               echo "AUTH_MODE=$mode" >> "$GITHUB_ENV"

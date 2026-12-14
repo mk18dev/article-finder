@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/toast";
 import { WorkspaceProvider, useWorkspace } from "@/lib/workspace";
 
-const HEALTH = { ok: true, version: "1.1.0", auth_mode: "public", auth_configured: false };
+const HEALTH = { ok: true, version: "1.1.1", auth_mode: "public", auth_configured: false };
 
 type Pending = { resolve: (value: unknown) => void; reject: (reason?: unknown) => void };
 
@@ -42,7 +42,7 @@ function discovery(count: number) {
   return {
     ok: true,
     mode: "discovery",
-    version: "1.1.0",
+    version: "1.1.1",
     query: "Survey + test",
     searched_at: "2026-12-13T00:00:00Z",
     provider: "crossref",
@@ -57,7 +57,7 @@ function verification() {
   return {
     ok: true,
     mode: "sources",
-    version: "1.1.0",
+    version: "1.1.1",
     language: "fa",
     summary: { approved: 1, pending: 1, rejected: 0, errors: 0 },
     results: [],
@@ -72,7 +72,7 @@ function draftReport() {
   return {
     ok: true,
     mode: "draft",
-    version: "1.1.0",
+    version: "1.1.1",
     language: "fa",
     summary: {
       approved_sections: 1,

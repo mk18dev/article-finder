@@ -1,9 +1,11 @@
 # Field vitals (production)
 
 These are measurements of the **live** deployment, not Lighthouse. The dashboard
-measures itself (`web/lib/vitals.ts`), sends one bounded record on `pagehide`,
-`POST /api` logs it and forwards it to the collector named in
-`ARTICLE_FINDER_VITALS_SINK`. Production reports `"vitals_drain": true`.
+measures itself (`web/lib/vitals.ts`), sends one bounded record on `pagehide`
+after the reader allows it in the footer notice, `POST /api` logs it and forwards
+it to the collector named in `ARTICLE_FINDER_VITALS_SINK`. Consent is stored in
+`localStorage` and starts off; revoking it stops the observers and drops a
+pending reading. Production reports `"vitals_drain": true`.
 
 Two samples exist, from two networks. They disagree by an order of magnitude,
 and the disagreement is the most useful thing in this document.
