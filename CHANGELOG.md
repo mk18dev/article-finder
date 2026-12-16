@@ -11,6 +11,7 @@ All notable changes to this skill and web app. Format: [Keep a Changelog](https:
 - `web/components/ui/boot-signal.css` scopes the new layout to `.s-b` instead of styling `:root`/`body`, so the splash cannot leak into the app, and the skip hint is a real 44 px button with a focus ring rather than decorative text. The Archivo subset (`web/public/fonts/archivo-latin.woff2`, OFL text beside it) sets the two Latin labels.
 - The dwell timer now owns the exit. Previously the exit waited for the preload chain, which ends on two animation frames; where those frames do not arrive the splash stayed forever. A preload that never settles can no longer hold the screen past 5.06 s / 2.31 s, and `web/tests/boot-screen.test.tsx` covers the first visit, the repeat visit, Escape, a tap, the returned focus and the absent percentage.
 - The home hero chip said «نسخه‌ی ۱.۱» whatever was deployed. It now prints the version the API reports (`health.version`), the number the footer already showed, so the page cannot advertise a release it is not running.
+- The 3.12 gate failed once on a 3 s localhost timeout in `tests/test_http_server.py` while 3.10, 3.11 and 3.13 passed on the same code. That test asserts the payload, not the latency, so its two requests now allow 10 s and runner load no longer fails a release.
 - The web suite is 81 unit tests in 12 files, all passing, and `oxlint` reports only the two warnings the splash component already carried.
 
 ## [1.1.1] - 2026-12-14

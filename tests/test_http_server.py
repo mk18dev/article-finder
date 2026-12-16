@@ -243,9 +243,12 @@ class VercelFunctionRootTests(unittest.TestCase):
         cls.thread.join(timeout=2)
 
     def test_vercel_function_paths_are_health_endpoints(self):
+        # The assertion is about the payload, not the latency: a shared runner
+        # under coverage tracing stalled this localhost socket past 3 s once and
+        # failed the 1.1.2 gate for no product reason.
         for path in ("/", "/index", "/index.py", "/api", "/api/index", "/api/index.py"):
             with self.subTest(path=path):
-                response = urllib.request.urlopen(self.base + path, timeout=3)
+                response = urllib.request.urlopen(self.base + path, timeout=10)
                 payload = json.loads(response.read())
                 self.assertEqual(response.status, 200)
                 self.assertTrue(payload["ok"])
@@ -263,7 +266,7 @@ class VercelFunctionRootTests(unittest.TestCase):
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        response = urllib.request.urlopen(request, timeout=3)
+        response = urllib.request.urlopen(request, timeout=10)
         payload = json.loads(response.read())
         self.assertEqual(response.status, 200)
         self.assertEqual(payload["mode"], "draft")
