@@ -1,6 +1,6 @@
 # article-finder
 
-**Release 1.1.1** — evidence-backed gates, fail-closed HTTPS retrieval and conflict-aware duplicate handling.
+**Release 1.1.2** — the splash and the rain background hold up on a phone, on top of the evidence-backed gates, fail-closed HTTPS retrieval and conflict-aware duplicate handling.
 
 **A verification-first research-paper skill for AI agents.** It finds and vets sources for a paper, then checks a draft section by section — and it refuses to tick a box it cannot prove.
 

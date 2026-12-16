@@ -347,15 +347,13 @@ export default function DataRain(props: DataRainProps) {
     };
 
     const applyCount = (uniform: boolean): void => {
-      // A narrow screen gets a lighter field: the same look at phone density,
-      // but a third of the strokes per frame, which is what blocked the main
-      // thread during the boot splash on a throttled device.
-      const narrow = w < 768;
-      const auto = narrow
-        ? clamp(Math.round((w * h) / 1600), 420, 1200)
-        : clamp(Math.round((w * h) / 520), 1200, 5200);
+      // The 1.1.0 speed pass cut a phone to a third of the strokes (420) and
+      // the effect all but vanished on a small screen. A phone now runs three
+      // quarters of the desktop density, the 30 fps loop and the faster quality
+      // valve keep the cost down, and the valve falls to 0.4 on a slow device.
+      const autofit = clamp(Math.round((w * h) / 520), 900, 5200);
       const requested = propsRef.current.count;
-      targetCount = clamp(Math.round(requested !== undefined ? requested : auto), 1, MAX);
+      targetCount = clamp(Math.round(requested !== undefined ? requested : autofit), 1, MAX);
       setActive(targetCount * quality, uniform);
     };
 
@@ -838,7 +836,10 @@ export default function DataRain(props: DataRainProps) {
         slowFrames = 0;
         fastFrames = 0;
       }
-      if (slowFrames >= 60 && quality > 0.4) {
+      // A phone throttles sooner: hold the full field for 0.8 s of slow frames,
+      // not 2 s, then step the count down to the 0.4 floor.
+      const slowLimit = w < 768 ? 24 : 60;
+      if (slowFrames >= slowLimit && quality > 0.4) {
         quality = Math.max(0.4, quality - 0.1);
         slowFrames = 0;
         applyCount(false);

@@ -45,8 +45,8 @@ def validate(archive_path: Path) -> list[str]:
             if not stat.S_ISREG(mode) or stat.S_ISLNK(mode):
                 raise ValueError(f"Non-regular archive entry: {name!r}")
         version = archive.read("article-finder/VERSION").decode("utf-8").strip()
-        if version != "1.1.1":
-            raise ValueError(f"Expected package version 1.1.1, found {version!r}")
+        if version != "1.1.2":
+            raise ValueError(f"Expected package version 1.1.2, found {version!r}")
         return names
 
 
@@ -68,7 +68,7 @@ def main() -> int:
                 target.write_bytes(archive.read(item))
                 mode = item.external_attr >> 16
                 target.chmod(stat.S_IMODE(mode))
-    print(f"Validated {len(names)} regular files for Article Finder 1.1.1")
+    print(f"Validated {len(names)} regular files for Article Finder 1.1.2")
     return 0
 
 

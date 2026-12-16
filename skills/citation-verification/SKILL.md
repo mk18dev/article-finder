@@ -3,7 +3,7 @@ name: article-finder-citation-verification
 description: Audit DOI/title/year/author identity, flag Crossref correction and retraction records, and keep uncertain citations pending.
 ---
 
-# Citation Verification Skill — Article Finder 1.1.1
+# Citation Verification Skill — Article Finder 1.1.2
 
 Use `scripts/verify_citations.py` on a bibliography JSON file and `scripts/citation_crosswalk.py` on manuscript text plus a structured reference list.
 
