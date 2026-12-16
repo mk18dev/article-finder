@@ -78,6 +78,7 @@ export default function App() {
   const [route, setRoute] = React.useState<Route>(readRoute);
   // The splash owns the first paint; everything under it stays inert until it leaves.
   const [booting, setBooting] = React.useState(true);
+  const { health } = useWorkspace();
 
   React.useEffect(() => {
     const onHash = () => {
@@ -131,7 +132,7 @@ export default function App() {
           <div key={route} className="page-enter">
             <React.Suspense fallback={<RouteFallback />}>
               <ErrorBoundary resetKey={route}>
-                {route === "home" && <HomeView onNavigate={go} />}
+                {route === "home" && <HomeView onNavigate={go} version={health?.version} />}
                 {route === "workspace" && <Workspace />}
                 {route === "deck" && <DeckMap />}
                 {route === "draft" && <DraftReview />}

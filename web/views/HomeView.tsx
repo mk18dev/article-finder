@@ -132,7 +132,13 @@ function DeckMixCard({ steps }: { steps: DeckStep[] }) {
   );
 }
 
-export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void }) {
+export function HomeView({
+  onNavigate,
+  version = "1.1.2",
+}: {
+  onNavigate: (route: Route) => void;
+  version?: string;
+}) {
   const steps = DECK.filter((item) => item.step !== null);
   const chapterOne = steps.filter((item) => item.chapter === 1).length;
   const chapterTwo = steps.filter((item) => item.chapter === 2).length;
@@ -144,7 +150,7 @@ export function HomeView({ onNavigate }: { onNavigate: (route: Route) => void })
           <div className="lg:col-span-7">
             <p className="reveal inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/10 px-3 py-1 text-xs text-brand">
               <Sparkles className="size-4" />
-              نسخه‌ی {fa("1.1")} — داشبورد اعتبارسنجی منابع
+              نسخه‌ی {fa(version)} — داشبورد اعتبارسنجی منابع
             </p>
             <h1 className="reveal reveal-2 mt-4 text-2xl sm:text-5xl">
               منبع را پیش از خواندن،
