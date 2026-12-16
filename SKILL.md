@@ -5,7 +5,7 @@ description: Evidence-first research workflow for source discovery and 11-gate v
 
 # Article Finder
 
-Release 1.1.1.
+Release 1.1.2.
 
 Four connected workflows, grounded in the user's research-methods slides (Niloofar Mirzaei Chahardeh, I.A.U.):
 
@@ -152,7 +152,7 @@ Use when a user asks whether bibliography entries match their DOI, title, year, 
 
 ## Bundled files
 
-- `VERSION`: canonical release version (1.1.1).
+- `VERSION`: canonical release version (1.1.2).
 - `requirements.txt`: pinned `defusedxml` runtime dependency for safe parsing of arXiv Atom feeds.
 - `skills/`: specialized playbooks for search, OpenAlex, source verification, PRISMA screening, literature synthesis, citation verification, scientific writing, security, and CI/CD.
 - `references/course-background.md`: research concept, types, prerequisites, area/subject/reference, keywords (slides 1-14).

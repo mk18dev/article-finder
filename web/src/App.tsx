@@ -76,6 +76,8 @@ function readRoute(): Route {
 
 export default function App() {
   const [route, setRoute] = React.useState<Route>(readRoute);
+  // The splash owns the first paint; everything under it stays inert until it leaves.
+  const [booting, setBooting] = React.useState(true);
 
   React.useEffect(() => {
     const onHash = () => {
@@ -92,50 +94,57 @@ export default function App() {
   }, []);
 
   return (
-    <div className="min-h-svh pb-28">
-      <BootScreen />
-      <a
-        href="#main"
-        onClick={(event) => {
-          event.preventDefault();
-          const main = document.getElementById("main");
-          main?.focus();
-          main?.scrollIntoView({ block: "start" });
-        }}
-        className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-field focus:border focus:border-brand focus:bg-background focus:px-4 focus:text-sm focus:font-medium focus:text-foreground focus:outline-none focus:ring-2 focus:ring-ring/70 focus:ring-offset-2 focus:ring-offset-background"
+    <>
+      {/* The splash is the only layer above the app; once it leaves, it unmounts. */}
+      <BootScreen onDismiss={() => setBooting(false)} />
+      <div
+        className="min-h-svh pb-28"
+        inert={booting || undefined}
+        aria-hidden={booting || undefined}
       >
-        پرش به محتوای اصلی
-      </a>
-      <React.Suspense fallback={null}>
-        <DataRain />
-      </React.Suspense>
-      <SiteHeader onNavigate={go} current={route} />
-      <BottomDock
-        ariaLabel="بخش‌ها"
-        items={ROUTES}
-        activeIndex={Math.max(0, ROUTES.findIndex((item) => item.id === route))}
-        onSelect={(index) => {
-          const next = ROUTES[index];
-          if (next) go(next.id);
-        }}
-      />
-      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 pb-16 pt-4 outline-none sm:px-6">
-        <div key={route} className="page-enter">
-          <React.Suspense fallback={<RouteFallback />}>
-            <ErrorBoundary resetKey={route}>
-              {route === "home" && <HomeView onNavigate={go} />}
-              {route === "workspace" && <Workspace />}
-              {route === "deck" && <DeckMap />}
-              {route === "draft" && <DraftReview />}
-              {route === "pdf" && <PdfStudio />}
-              {route === "help" && <HelpView onNavigate={go} />}
-            </ErrorBoundary>
-          </React.Suspense>
-        </div>
-      </main>
-      <SiteFooter onNavigate={go} />
-      <ApiKeyDialog />
-    </div>
+        <a
+          href="#main"
+          onClick={(event) => {
+            event.preventDefault();
+            const main = document.getElementById("main");
+            main?.focus();
+            main?.scrollIntoView({ block: "start" });
+          }}
+          className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-field focus:border focus:border-brand focus:bg-background focus:px-4 focus:text-sm focus:font-medium focus:text-foreground focus:outline-none focus:ring-2 focus:ring-ring/70 focus:ring-offset-2 focus:ring-offset-background"
+        >
+          پرش به محتوای اصلی
+        </a>
+        <React.Suspense fallback={null}>
+          <DataRain />
+        </React.Suspense>
+        <SiteHeader onNavigate={go} current={route} />
+        <BottomDock
+          ariaLabel="بخش‌ها"
+          items={ROUTES}
+          activeIndex={Math.max(0, ROUTES.findIndex((item) => item.id === route))}
+          onSelect={(index) => {
+            const next = ROUTES[index];
+            if (next) go(next.id);
+          }}
+        />
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 pb-16 pt-4 outline-none sm:px-6">
+          <div key={route} className="page-enter">
+            <React.Suspense fallback={<RouteFallback />}>
+              <ErrorBoundary resetKey={route}>
+                {route === "home" && <HomeView onNavigate={go} />}
+                {route === "workspace" && <Workspace />}
+                {route === "deck" && <DeckMap />}
+                {route === "draft" && <DraftReview />}
+                {route === "pdf" && <PdfStudio />}
+                {route === "help" && <HelpView onNavigate={go} />}
+              </ErrorBoundary>
+            </React.Suspense>
+          </div>
+        </main>
+        <SiteFooter onNavigate={go} />
+        <ApiKeyDialog />
+      </div>
+    </>
   );
 }
 
@@ -235,7 +244,7 @@ function SiteFooter({ onNavigate }: { onNavigate: (route: Route) => void }) {
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="size-4 text-success" />
-              نسخه‌ی {fa(health?.version ?? "1.1.1")}
+              نسخه‌ی {fa(health?.version ?? "1.1.2")}
               {health?.auth_mode === "key_required" ? " · این سرور با کلید کار می‌کند" : " · بدون کلید، آماده‌ی استفاده"}
             </span>
             <span dir="ltr" className="tabular-nums">

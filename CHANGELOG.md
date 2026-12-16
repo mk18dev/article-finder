@@ -2,6 +2,16 @@
 
 All notable changes to this skill and web app. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning [SemVer](https://semver.org/).
 
+## [1.1.2] - 2026-12-16
+
+### The rain reads on a phone again, and a splash that names its stage
+- The 1.1.0 speed pass cut a narrow screen to 420 strokes per frame, capped the canvas at DPR 1.25 and redrew at 30 fps. That budget was measured on a throttled main thread and it worked, but the effect itself all but disappeared on a phone: the field was a third of the desktop one and the lines were soft. `web/components/ui/data-rain.tsx` keeps the 30 fps loop, the DPR 1.25 canvas and the start-after-splash rule, and raises the count to `clamp((w*h)/520, 900, 5200)`, so a 390 px phone runs 900 strokes instead of 420. The quality valve now reacts sooner on a narrow screen (24 slow frames, about 0.8 s at 30 fps, instead of 60) and steps the count down to 0.4 of it, so a genuinely slow device still loses detail rather than frames.
+- Restoring the full first-version density (1 200 strokes, DPR 2) was tried and rejected: the same Playwright probe that spends 2.9 s in long tasks over 6 s on the 900-stroke build at 4x CPU throttle measured 5.8 s and about 6 fps on the 1 200/DPR 2 one. The probe is noisy on this shared machine (the 1.1.1 build reported 0 ms once and 0.5-1.0 s on repeats), so it is a smoke signal, not a benchmark; `tests/lighthouse_budget.py` in CI stays the gate. The before/after frames at 390, 360 and 1 360 px are in `audit/out/`.
+- The splash is now a single layer above the app, and the app under it is `inert` and `aria-hidden` until the splash leaves. `web/components/ui/boot-screen.tsx` shows the seal itself (`/brand/seal-signal.svg`) and the badge, names the real stage it reached (بارگذاری نشان‌ها، آماده‌سازی فونت، آماده‌سازی کارگاه), and keeps the bar indeterminate: the app never measured a percentage, so there is no `aria-valuenow` and no step count. The dwell is 5.06 s on a first visit and 2.31 s on a repeat; Escape, a tap anywhere, or the footer skip control ends it early, and focus moves to the page.
+- `web/components/ui/boot-signal.css` scopes the new layout to `.s-b` instead of styling `:root`/`body`, so the splash cannot leak into the app, and the skip hint is a real 44 px button with a focus ring rather than decorative text. The Archivo subset (`web/public/fonts/archivo-latin.woff2`, OFL text beside it) sets the two Latin labels.
+- The dwell timer now owns the exit. Previously the exit waited for the preload chain, which ends on two animation frames; where those frames do not arrive the splash stayed forever. A preload that never settles can no longer hold the screen past 5.06 s / 2.31 s, and `web/tests/boot-screen.test.tsx` covers the first visit, the repeat visit, Escape, a tap, the returned focus and the absent percentage.
+- The web suite is 81 unit tests in 12 files, all passing, and `oxlint` reports only the two warnings the splash component already carried.
+
 ## [1.1.1] - 2026-12-14
 
 ### Measurement consent, probes inside the clone, and intervals instead of bare counts

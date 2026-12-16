@@ -3,7 +3,7 @@ name: article-finder-literature-synthesis
 description: Build reviewer-extracted evidence matrices, thematic summaries, conflict maps, and claim-to-source links without inventing findings or effect estimates.
 ---
 
-# Literature Synthesis Skill — Article Finder 1.1.1
+# Literature Synthesis Skill — Article Finder 1.1.2
 
 Use `scripts/synthesize_literature.py` with a reviewer-extracted JSON bundle.
 

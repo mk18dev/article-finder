@@ -3,7 +3,7 @@ name: article-finder-openalex-retrieval
 description: Use OpenAlex Works metadata for scholarly discovery, DOI normalization, author and venue mapping, and retraction signals.
 ---
 
-# OpenAlex Retrieval Skill — Article Finder 1.1.1
+# OpenAlex Retrieval Skill — Article Finder 1.1.2
 
 - Search through `scripts/search_databases.py`; never construct user-controlled hosts or arbitrary API URLs.
 - Preserve the OpenAlex query URL, exact query, retrieval date, page limit, returned count, and provider status.
