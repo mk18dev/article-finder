@@ -67,13 +67,22 @@ def call(method: str, path: str, payload: dict[str, object] | None = None) -> ob
                 "Authorization": f"Bearer {token}",
                 "Accept": "application/vnd.github+json",
                 "Content-Type": "application/json",
+                # http.client sends no User-Agent of its own, and the API
+                # answers a request without one with 403 before it looks at
+                # the token. That is how this alert failed silently for weeks
+                # while the workflow reported a second, unrelated failure.
+                "User-Agent": "article-finder-uptime",
             },
         )
         response = connection.getresponse()
         raw = response.read()
         if response.status >= 400:
             raise urllib.error.HTTPError(
-                f"{API}/repos/{repo}{path}", response.status, response.reason, response.headers, None
+                f"{API}/repos/{repo}{path}",
+                response.status,
+                f"{response.reason}: {raw.decode('utf-8', 'replace')[:300]}",
+                response.headers,
+                None,
             )
         return json.loads(raw or b"null")
     finally:
