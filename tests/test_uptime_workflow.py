@@ -15,6 +15,11 @@ WORKFLOW = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "upti
 
 class UptimeWorkflowTests(unittest.TestCase):
     def setUp(self):
+        # The installed archive ships the package, not the repository's
+        # .github directory, and the packaged-suite job runs these tests from
+        # there.
+        if not WORKFLOW.exists():
+            self.skipTest("the workflow lives in the repository, not in the archive")
         self.text = WORKFLOW.read_text(encoding="utf-8")
 
     def test_the_expected_version_comes_from_the_version_file(self):
