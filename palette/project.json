@@ -1,0 +1,23 @@
+{
+  "name": "Article Finder",
+  "wordmark": {
+    "lead": "Article",
+    "accent": "Finder"
+  },
+  "emblem": {
+    "mode": "monogram"
+  },
+  "voice": {
+    "banner_en": "Evidence-backed source verification",
+    "subtitle_fa": "یافتن و راستی‌آزمایی منابع مقاله",
+    "tagline_fa": "هیچ منبعی بی‌شاهد تأیید نمی‌شود",
+    "motto_fa": "شاهد، نه ادعا",
+    "definition_en": "A verification-first research skill for AI agents: it finds sources, vets them against 11 evidence gates, and checks a draft section by section.",
+    "definition_fa": "منبع را پیدا می‌کند، با ۱۱ دروازهٔ شاهد می‌سنجد و پیش‌نویس را بخش‌به‌بخش بررسی می‌کند.",
+    "maker": {
+      "lead": "Cooked Up By",
+      "name": "MK18.Dev"
+    }
+  },
+  "home": "https://github.com/mk18dev/article-finder"
+}

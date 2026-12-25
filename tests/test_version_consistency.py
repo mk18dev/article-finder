@@ -10,9 +10,9 @@ import serve
 
 
 class ReleaseVersionTests(unittest.TestCase):
-    def test_canonical_version_is_one_one_two(self):
+    def test_canonical_version_is_one_one_three(self):
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-        self.assertEqual(version, "1.1.2")
+        self.assertEqual(version, "1.1.3")
 
     def test_specialized_skills_match_canonical_version(self):
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
@@ -41,7 +41,7 @@ class ReleaseVersionTests(unittest.TestCase):
                 self.assertIn(version, content)
                 self.assertNotIn("1.3.0", content)
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-        self.assertIn("## [1.1.2]", changelog)
+        self.assertIn("## [1.1.3]", changelog)
         self.assertNotIn("## [1.2.0]", changelog)
         self.assertNotIn("## [1.3.0]", changelog)
 

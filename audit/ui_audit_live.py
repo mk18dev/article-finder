@@ -68,7 +68,7 @@ def verify_body(kind):
     return {
         "ok": True,
         "mode": "sources",
-        "version": "1.1.2",
+        "version": "1.1.3",
         "language": "fa",
         "summary": {
             "approved": 1 if verdict == "approved" else 0,
@@ -154,7 +154,7 @@ def run_engine(engine):
             request = route.request
             if request.method == "GET":
                 route.fulfill(
-                    json={"ok": True, "version": "1.1.2", "auth_mode": "public", "auth_configured": False}
+                    json={"ok": True, "version": "1.1.3", "auth_mode": "public", "auth_configured": False}
                 )
                 return
             body = json.loads(request.post_data or "{}")
@@ -164,7 +164,7 @@ def run_engine(engine):
                     json={
                         "ok": True,
                         "mode": "discovery",
-                        "version": "1.1.2",
+                        "version": "1.1.3",
                         "language": "fa",
                         "keyword": "Survey + hybrid recommender systems",
                         "candidates": CANDIDATES,

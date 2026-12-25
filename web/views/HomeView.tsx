@@ -134,7 +134,7 @@ function DeckMixCard({ steps }: { steps: DeckStep[] }) {
 
 export function HomeView({
   onNavigate,
-  version = "1.1.2",
+  version = "1.1.3",
 }: {
   onNavigate: (route: Route) => void;
   version?: string;

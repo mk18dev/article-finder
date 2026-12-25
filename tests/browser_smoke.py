@@ -259,7 +259,7 @@ def main() -> int:
     discovery = {
         "ok": True,
         "mode": "discovery",
-        "version": "1.1.2",
+        "version": "1.1.3",
         "provider": "Crossref",
         "total_returned": 1,
         "candidates": [candidate],
@@ -280,7 +280,7 @@ def main() -> int:
     verification = {
         "ok": True,
         "mode": "sources",
-        "version": "1.1.2",
+        "version": "1.1.3",
         "language": "fa",
         "summary": {"approved": 1, "pending": 1, "rejected": 1, "errors": 1},
         "results": [
@@ -346,7 +346,7 @@ def main() -> int:
     draft_result = {
         "ok": True,
         "mode": "draft",
-        "version": "1.1.2",
+        "version": "1.1.3",
         "language": "fa",
         "summary": {
             "approved_sections": 1,
@@ -392,7 +392,7 @@ def main() -> int:
                 body=json.dumps({
                     "ok": True,
                     "service": "article-finder",
-                    "version": "1.1.2",
+                    "version": "1.1.3",
                     "capabilities": ["source-discovery", "source-verification", "draft-checking"],
                     "auth_mode": "public",
                     "auth_configured": False,

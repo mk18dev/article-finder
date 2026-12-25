@@ -3,7 +3,7 @@ name: article-finder-systematic-search
 description: Run reproducible scholarly searches across Crossref and OpenAlex and preserve exact query provenance.
 ---
 
-# Systematic Search Skill — Article Finder 1.1.2
+# Systematic Search Skill — Article Finder 1.1.3
 
 1. Freeze the review question, concepts, inclusion/exclusion criteria, and search date before searching.
 2. Preserve the exact query verbatim; do not silently rewrite it after seeing results.
