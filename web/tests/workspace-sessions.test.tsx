@@ -48,7 +48,7 @@ describe("workspace sessions", () => {
       vi.fn(async () => ({
         ok: true,
         status: 200,
-        json: async () => ({ ok: true, version: "1.1.2", auth_mode: "public", auth_configured: false }),
+        json: async () => ({ ok: true, version: "1.1.3", auth_mode: "public", auth_configured: false }),
       })),
     );
   });

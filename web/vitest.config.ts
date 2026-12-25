@@ -17,8 +17,8 @@ export default defineConfig({
     setupFiles: ["./tests/setup.ts"],
     restoreMocks: true,
     // A floor, not a target: it fails the moment a change lowers the measured
-    // coverage. The real numbers are printed in CI (63.73% statements,
-    // 72.03% branches with the field-vitals suite included); `components/icons.tsx`
+    // coverage. The real numbers are printed in CI (76.76% statements,
+    // 72.08% branches, 70.11% functions, 79.09% lines); `components/icons.tsx`
     // is the largest uncovered file because it is pure SVG path data.
     coverage: {
       provider: "v8",

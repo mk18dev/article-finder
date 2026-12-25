@@ -97,7 +97,7 @@ class RequestTimeoutHTTPServer(ThreadingHTTPServer):
 
 
 class ArticleFinderHandler(APIHandler):
-    server_version = "ArticleFinder/1.1.2"
+    server_version = "ArticleFinder/1.1.3"
     sys_version = ""
 
     def _resolve(self, path: str) -> Path | None:

@@ -2,6 +2,13 @@
 
 All notable changes to this skill and web app. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning [SemVer](https://semver.org/).
 
+## [1.1.3] - 2026-12-20
+
+### Uptime alerts that tell the truth, and READMEs held by a contract
+- `uptime.yml` compares the deployed version with the `VERSION` file of the commit it checks out instead of a literal `1.1.0` that turned scheduled runs red from 1.1.1 onward. The incident step now names a `User-Agent` (the GitHub API answers 403 without one) and includes the API's HTTP error body, and `tests/test_uptime_workflow.py` plus `tests/test_uptime_incident.py` cover both. The workflow check is skipped where `.github` is not shipped.
+- The README pair follows the Readme Palette format: `palette/tokens.json` holds the palette, fonts, section order and banned words; `palette/project.json` holds the wordmark and voice; `palette/brand.py` and `palette/tools/make_fonts.py` render `docs/brand/banner.svg`, `docs/brand/social.svg` and the preview images; `README.fa.md` mirrors `README.md` in Persian. `palette/contract.py` checks `tests/test_readme.py` rules against the tree: version, heading order, identical bash blocks, badge values, test count, relative links and assets, and banned words. The same rules answer from the command line (`python palette/contract.py --root .` prints `OK: 584 tests, version 1.1.3`; a stale count exits 1), and one of the three README tests runs that path. The archive omits `palette/` and the contract test.
+- The splash component's ref update moved into an effect and `is-run` turns on in the next frame, clearing the two remaining `oxlint` warnings; the coverage floor comment in `web/vitest.config.ts` carries the measured numbers.
+
 ## [1.1.2] - 2026-12-16
 
 ### The rain reads on a phone again, and a splash that names its stage

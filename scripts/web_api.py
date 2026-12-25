@@ -271,7 +271,7 @@ class PostRateLimiter:
 
 _RATE_LIMITER = PostRateLimiter()
 
-APP_VERSION = "1.1.2"
+APP_VERSION = "1.1.3"
 MAX_BODY_BYTES = 512 * 1024
 MAX_DRAFT_CHARS = 180_000
 MAX_SOURCE_ENTRIES = 4
@@ -780,7 +780,7 @@ def _json_bytes(value: Any) -> bytes:
 
 class handler(BaseHTTPRequestHandler):
     _action: str | None = None
-    server_version = "ArticleFinderAPI/1.1.2"
+    server_version = "ArticleFinderAPI/1.1.3"
     sys_version = ""
 
     def log_message(self, format: str, *args: Any) -> None:

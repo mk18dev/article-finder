@@ -132,7 +132,9 @@ export function BootScreen({ onDismiss }: { onDismiss?: () => void }) {
   const runId = React.useRef(0);
   const timers = React.useRef<number[]>([]);
   const dismissed = React.useRef(onDismiss);
-  dismissed.current = onDismiss;
+  React.useEffect(() => {
+    dismissed.current = onDismiss;
+  }, [onDismiss]);
 
   const later = React.useCallback((fn: () => void, ms: number) => {
     const id = window.setTimeout(fn, ms);
@@ -175,7 +177,9 @@ export function BootScreen({ onDismiss }: { onDismiss?: () => void }) {
     };
 
     layoutSlices(section);
-    setRunning(true);
+    requestAnimationFrame(() => {
+      if (alive) setRunning(true);
+    });
     later(() => {
       if (alive) section?.focus({ preventScroll: true });
     }, 60);
