@@ -2,36 +2,44 @@
   <img src="docs/brand/banner.svg" alt="Article Finder - هیچ منبعی بی‌شاهد تأیید نمی‌شود">
 </p>
 
-<div align="center">
+<div dir="rtl">
+
+<div align="center" dir="rtl">
 
 # Article Finder
 
 **هیچ منبعی بی‌شاهد تأیید نمی‌شود** · *A verification-first research skill for AI agents*
 
-[English](README.md) · [فارسی](README.fa.md)
+<p align="center" dir="rtl"><img src="docs/brand/lang-fa-active.svg" alt="فارسی"> <a href="README.md"><img src="docs/brand/lang-en.svg" alt="English"></a></p>
 
 ![tests](https://img.shields.io/badge/tests-584-23D4D4?style=flat-square)
-![version](https://img.shields.io/badge/version-1.1.3-23D4D4?style=flat-square)
+![version](https://img.shields.io/badge/version-1.1.4-23D4D4?style=flat-square)
 ![live](https://img.shields.io/badge/live-online-23D4D4?style=flat-square)
 ![license](https://img.shields.io/badge/license-MIT-8C9B9F?style=flat-square)
 
 </div>
 
-**نسخهٔ ۱٫۱٫۳** — پروب uptime حالا نسخهٔ استقرار را با مقدار داخل `VERSION` می‌سنجد، هشدار حادثه سرآیند User-Agent می‌فرستد، و جفت README با قرارداد Readme Palette به درخت کد لنگر است.
+**نسخهٔ ۱٫۱٫۴** — یک هویت مشارکت‌کننده در کل تاریخچه، مجوز MIT استاندارد، CodeQL کنار اسکن راز، `cryptography` نسخهٔ 51.0.1 و بخش زنده با کارت خودش.
 
 ## 📊 وضعیت
 
 | | | |
 |---|---|---|
-| 📦 نسخه | `1.1.3`، همان مقدار [`VERSION`](VERSION) | یک عدد |
+| 📦 نسخه | `1.1.4`، همان مقدار [`VERSION`](VERSION) | یک عدد |
 | 🧪 تست | ۵۸۴ تست، همه سبز | یک دستور |
 | 🐍 محیط | پایتون ۳٫۱۰ یا بالاتر، با یک وابستگی زمان‌اجرای پین‌شده: `defusedxml` | یک وابستگی |
 | ⚡ نقطهٔ ورود | `python3 scripts/verify_source.py plan.json -o results.json` | یک دستور |
 | 📥 ورودی | کاندیدهای DOI، رکورد جست‌وجو، شاهد داور و پیش‌نویس؛ API میزبان هیچ‌وقت دریافت PDF را ارائه نمی‌کند | CLI محلی یا API عمومی |
 
-🌐 **Live** — [mk18-article-finder.vercel.app](https://mk18-article-finder.vercel.app) · سایت خودش، دستی بررسی می‌شود
-
 📌 **چیزی که اینجا ادعا نمی‌شود:** ردیف تأییدشده داوری دربارهٔ کیفیت علمی مقاله نیست، و شاهد گم‌شده یا متناقض در انتظار می‌ماند، نه اینکه استنباط شود.
+
+## 🌐 زنده
+
+[![mk18-article-finder.vercel.app](docs/brand/live.svg)](https://mk18-article-finder.vercel.app)
+
+🌐 **Live** · [mk18-article-finder.vercel.app](https://mk18-article-finder.vercel.app) · داشبورد و API عمومی، که ورک‌فلوی `deploy` بعد از سبز شدن `tests` و `lighthouse` برای همان کامیت، از `main` منتشرش می‌کند.
+
+`GET /api` نسخهٔ در حال اجرا، قابلیت‌ها و حالت احراز هویت را برمی‌گرداند؛ پروب uptime آن نسخه را زمان‌بندی‌شده با [`VERSION`](VERSION) می‌سنجد و اگر تولید از درخت عقب افتاد یک ایشوی حادثه باز می‌کند. API به‌صورت پیش‌فرض عمومی است و سقف نرخ هر نمونه دارد — برای حالت خصوصی `ARTICLE_FINDER_API_KEY` را تنظیم کن.
 
 ## 🧭 این چیست
 
@@ -288,18 +296,23 @@ npm --prefix web run test:coverage
 
 ## ⭐ تاریخچهٔ ستاره
 
-[![Star History Chart](https://api.star-history.com/svg?repos=mk18dev/article-finder&type=Date)](https://star-history.com/#mk18dev/article-finder&Date)
+<a href="https://star-history.com/#mk18dev/article-finder&Date"><img src="https://api.star-history.com/svg?repos=mk18dev/article-finder&type=Date" width="820" alt="Star history chart" /></a>
 
 ## 📄 مجوز
 
-کد MIT است (به [`LICENSE`](LICENSE) نگاه کنید). مجموعهٔ قاعده‌ها بازنویسی اسلایدشوی درسی از **نیلوفر میرزایی چهره‌ده** (دانشگاه آزاد اسلامی) است؛ اسلایدشو بازتوزیع نمی‌شود و مستندات بازنویسی‌شده **با اجازهٔ نویسنده** منتشر شده‌اند — برای تفکیک مجوز [`NOTICE`](NOTICE) را ببینید.
-
-وابسته به نویسندهٔ اسلایدشو یا دانشگاه آزاد اسلامی نیست و تأییدشان را ندارد.
+با مجوز MIT منتشر شده است؛ متن کامل در [`LICENSE`](LICENSE) است. حق نشر ۲۰۲۶، کوروش معصومی. می‌توانی از این نرم‌افزار استفاده کنی، آن را کپی، تغییر، ادغام، منتشر، توزیع و زیرمجوز کنی و نسخه‌هایش را حتی برای کار تجاری بفروشی. فقط اعلام حق نشر و متن اجازه باید در هر کپی یا بخش مهمی از آن بماند. نرم‌افزار «همان‌طور که هست» و بدون هیچ ضمانتی ارائه می‌شود. تگ `v1.1.4` نام این انتشار است؛ بج نسخه به [انتشار جاری](https://github.com/mk18dev/article-finder/releases) اشاره می‌کند، تغییرها در [`CHANGELOG.md`](CHANGELOG.md) فهرست شده‌اند، دستورهایی که هر پول‌ریکوئست باید پاس کند در [`CONTRIBUTING.md`](CONTRIBUTING.md) آمده و گزارش امنیتی به [`SECURITY.md`](SECURITY.md) می‌رود. مجموعهٔ قاعده‌ها بازنویسی اسلایدشوی درسی از **نیلوفر میرزایی چهره‌ده** (دانشگاه آزاد اسلامی) با اجازهٔ نویسنده است؛ اسلایدشو بازتوزیع نمی‌شود و تفکیک مجوز در [`NOTICE`](NOTICE) آمده است. وابسته به نویسندهٔ اسلایدشو یا دانشگاه آزاد اسلامی نیست و تأییدشان را ندارد. فایل‌ها را کپی کن، سرفصل‌ها را عوض کن، قرارداد را نگه دار؛ تمام هدف همین است.
 
 <p align="center">
-  <img src="docs/brand/hero.jpg" alt="MK18.Dev">
+  <img src="docs/brand/hero.jpg" alt="نشان سازندهٔ MK18.Dev">
+</p>
+
+<p align="center">
+<p align="center">
+  <a href="https://buymeacoffee.com/mk18dev"><img src="https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20coffee&emoji=%E2%98%95&slug=mk18dev&button_colour=23D4D4&font_colour=02080A&font_family=Poppins&outline_colour=02080A&coffee_colour=ffffff" alt="Buy me a coffee" height="44"></a>
 </p>
 
 <p align="center">
   📮 <a href="mailto:mk18.dev@gmail.com">mk18.dev@gmail.com</a> · 🧰 یکی از مخزن‌های MK18.Dev
 </p>
+
+</div>

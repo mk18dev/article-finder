@@ -19,5 +19,7 @@
       "name": "MK18.Dev"
     }
   },
-  "home": "https://github.com/mk18dev/article-finder"
+  "home": "https://github.com/mk18dev/article-finder",
+  "live": "https://mk18-article-finder.vercel.app",
+  "live_label": "Live"
 }

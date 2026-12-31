@@ -2,36 +2,44 @@
   <img src="docs/brand/banner.svg" alt="Article Finder - هیچ منبعی بی‌شاهد تأیید نمی‌شود">
 </p>
 
-<div align="center">
+<div dir="ltr">
+
+<div align="center" dir="ltr">
 
 # Article Finder
 
 **هیچ منبعی بی‌شاهد تأیید نمی‌شود** · *A verification-first research skill for AI agents*
 
-[English](README.md) · [فارسی](README.fa.md)
+<p align="center" dir="ltr"><img src="docs/brand/lang-en-active.svg" alt="English"> <a href="README.fa.md"><img src="docs/brand/lang-fa.svg" alt="فارسی"></a></p>
 
 ![tests](https://img.shields.io/badge/tests-584-23D4D4?style=flat-square)
-![version](https://img.shields.io/badge/version-1.1.3-23D4D4?style=flat-square)
+![version](https://img.shields.io/badge/version-1.1.4-23D4D4?style=flat-square)
 ![live](https://img.shields.io/badge/live-online-23D4D4?style=flat-square)
 ![license](https://img.shields.io/badge/license-MIT-8C9B9F?style=flat-square)
 
 </div>
 
-**Release 1.1.3** — the uptime probe compares the deployment with the value in `VERSION`, the incident alert names a User-Agent, and the README pair is held to the tree by the Readme Palette contract.
+**Release 1.1.4** — one contributor identity across the whole history, canonical MIT license, CodeQL beside the secret scan, `cryptography` 51.0.1, and a live section with its own card.
 
 ## 📊 Status
 
 | | | |
 |---|---|---|
-| 📦 Version | `1.1.3`, the value in [`VERSION`](VERSION) | one number |
+| 📦 Version | `1.1.4`, the value in [`VERSION`](VERSION) | one number |
 | 🧪 Tests | 584 tests, all green | one command |
 | 🐍 Runtime | Python 3.10+ with one pinned runtime dependency, `defusedxml` | one dependency |
 | ⚡ Entry point | `python3 scripts/verify_source.py plan.json -o results.json` | one command |
 | 📥 Input | DOI candidates, a search record, reviewer evidence and a draft; the hosted API never exposes PDF fetching | local CLI or public API |
 
-🌐 **Live** — [mk18-article-finder.vercel.app](https://mk18-article-finder.vercel.app) · a site of its own, checked by hand
-
 📌 **What is not claimed here:** an approved row is not a judgement of scientific quality, and missing or contradictory evidence stays pending instead of being inferred.
+
+## 🌐 Live
+
+[![mk18-article-finder.vercel.app](docs/brand/live.svg)](https://mk18-article-finder.vercel.app)
+
+🌐 **Live** · [mk18-article-finder.vercel.app](https://mk18-article-finder.vercel.app) · the dashboard and public API, deployed from `main` by the `deploy` workflow after `tests` and `lighthouse` pass for the same commit.
+
+`GET /api` answers with the running version, its capabilities and its auth mode; the uptime probe compares that version with [`VERSION`](VERSION) on a schedule and opens one incident issue when production drifts. The API is public by default with per-instance rate limits — set `ARTICLE_FINDER_API_KEY` for private mode.
 
 ## 🧭 What it is
 
@@ -288,18 +296,23 @@ Field vitals from real visits arrive as one `web_vitals` JSON line per visit in 
 
 ## ⭐ Star history
 
-[![Star History Chart](https://api.star-history.com/svg?repos=mk18dev/article-finder&type=Date)](https://star-history.com/#mk18dev/article-finder&Date)
+<a href="https://star-history.com/#mk18dev/article-finder&Date"><img src="https://api.star-history.com/svg?repos=mk18dev/article-finder&type=Date" width="820" alt="Star history chart" /></a>
 
 ## 📄 License
 
-Code is MIT (see [`LICENSE`](LICENSE)). The rule set paraphrases a course deck by **Niloofar Mirzaei Chahardeh** (I.A.U.); the deck is not redistributed, and the paraphrased documentation is published **with the author's permission** — see [`NOTICE`](NOTICE) for the licence split.
-
-Not affiliated with, or endorsed by, the deck's author or Islamic Azad University.
+Released under the MIT license — see [`LICENSE`](LICENSE). Copyright 2026 Kooroush Masoumi. You may use, copy, modify, merge, publish, distribute, sublicense and sell copies of this software, including for commercial work. Keep the copyright and permission notices in every copy or substantial part of it. The software is provided “as is”, without warranty of any kind. Tag `v1.1.4` names this release; the version badge points at the current [release](https://github.com/mk18dev/article-finder/releases), changes are listed in [`CHANGELOG.md`](CHANGELOG.md), the commands a pull request must pass are in [`CONTRIBUTING.md`](CONTRIBUTING.md), and a security report goes to [`SECURITY.md`](SECURITY.md). The rule set paraphrases a course deck by **Niloofar Mirzaei Chahardeh** (I.A.U.) with the author’s permission; the deck is not redistributed and the licence split is in [`NOTICE`](NOTICE). Not affiliated with, or endorsed by, the deck’s author or Islamic Azad University. Copy the files, rename the sections, keep the contract; that is the whole point.
 
 <p align="center">
-  <img src="docs/brand/hero.jpg" alt="MK18.Dev">
+  <img src="docs/brand/hero.jpg" alt="MK18.Dev maker mark">
+</p>
+
+<p align="center">
+<p align="center">
+  <a href="https://buymeacoffee.com/mk18dev"><img src="https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20coffee&emoji=%E2%98%95&slug=mk18dev&button_colour=23D4D4&font_colour=02080A&font_family=Poppins&outline_colour=02080A&coffee_colour=ffffff" alt="Buy me a coffee" height="44"></a>
 </p>
 
 <p align="center">
   📮 <a href="mailto:mk18.dev@gmail.com">mk18.dev@gmail.com</a> · 🧰 part of the MK18.Dev shelf
 </p>
+
+</div>

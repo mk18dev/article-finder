@@ -2,6 +2,26 @@
 
 All notable changes to this skill and web app. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning [SemVer](https://semver.org/).
 
+## [1.1.4] - 2026-12-31
+
+### One identity, standard package
+- The whole history was rewritten to a single author/committer identity,
+  Kooroush Masoumi (`334323855+mk18dev@users.noreply.github.com`), with no
+  co-author trace; `main` is the only branch and `v1.1.4` is the only tag and
+  release, shipping `article-finder.skill` with a SHA-256 checksum.
+- `cryptography` 50.0.2 → 51.0.1 in `audit/requirements.txt` (the Dependabot
+  update, applied and tested as the maintainer instead of merging a bot
+  commit); Dependabot now also covers `/audit` and the `/web` npm tree.
+- `LICENSE` is the canonical MIT text (SPDX `MIT`), copyright Kooroush
+  Masoumi; the licence split for the paraphrased course material stays in
+  `NOTICE`, unchanged.
+- README pair: centered language box, a real Live section with its card, and
+  the exact Readme Palette tail. CodeQL (Python + TypeScript) joins the
+  existing gitleaks secret scan; `SECURITY.md` and `CONTRIBUTING.md` join the
+  tree.
+- The duplicate Vercel project in the first account (stale 1.1.0) was retired;
+  production is the `loki2` project the deploy workflow targets.
+
 ## [1.1.3] - 2026-12-20
 
 ### Uptime alerts that tell the truth, and READMEs held by a contract
