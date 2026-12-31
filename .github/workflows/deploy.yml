@@ -28,7 +28,7 @@ jobs:
     env:
       TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.TARGET_SHA }}
           persist-credentials: false
@@ -61,7 +61,7 @@ jobs:
           echo "::error::Timed out waiting for tests and lighthouse on $SHA"
           exit 1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
